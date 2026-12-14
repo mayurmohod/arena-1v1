@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const socket=io(),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mobilePerformance=matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);let mobileScale=1,mobileFrameSamples=0,mobileFrameCost=0,mobileQualityCheck=0;
-let bloodParticles=[],solidBoxes=[],shootableMeshes=[],chestMeshes=[],nearChest=null;let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null;
+let bloodParticles=[],solidBoxes=[],shootableMeshes=[],chestMeshes=[],nearChest=null;let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null,selectedDebuff=null,activeDebuff=null;
 function material(c,r=.8,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
 function addBox(x,y,z,sx,sy,sz,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);shootableMeshes.push(o);if(y-sy/2<2.2&&y+sy/2>.05)solidBoxes.push({minX:x-sx/2,maxX:x+sx/2,minZ:z-sz/2,maxZ:z+sz/2,bottom:y-sy/2,top:y+sy/2});}
 function canvasTexture(base,accent,rx=1,ry=1){
@@ -74,10 +74,10 @@ function addCylinder(x,y,z,rt,rb,h,mat,seg=12){const o=new THREE.Mesh(new THREE.
 function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0xc9b99b);scene.fog=new THREE.Fog(0xc9b99b,78,175);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,260);
- renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance,powerPreference:"high-performance",precision:mobilePerformance?"mediump":"highp"});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.72):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=mobilePerformance?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1:1.12;
- scene.add(new THREE.HemisphereLight(0xffe8cf,0x55505a,1.25));
- const sun=new THREE.DirectionalLight(0xffdfb5,3.0);sun.position.set(-13,24,11);sun.castShadow=!mobilePerformance;if(!mobilePerformance){sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;}scene.add(sun);
- const fill=new THREE.DirectionalLight(0xd4dded,.8);fill.position.set(12,8,-10);scene.add(fill);
+ renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance,powerPreference:"high-performance",precision:mobilePerformance?"mediump":"highp"});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.72):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1.08:1.12;
+ scene.add(new THREE.HemisphereLight(0xffe8cf,0x55505a,mobilePerformance?1.32:1.25));
+ const sun=new THREE.DirectionalLight(0xffdfb5,mobilePerformance?3.15:3.0);sun.position.set(-13,24,11);sun.castShadow=!mobilePerformance;if(!mobilePerformance){sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;}scene.add(sun);
+ const fill=new THREE.DirectionalLight(0xd4dded,mobilePerformance?.88:.8);fill.position.set(12,8,-10);scene.add(fill);
  const sandstone=material(0xc6b18c,.98),sandLight=material(0xd8c7a5,.96),sandDark=material(0x927c5e,.98),wood=material(0x755638,.92),woodEdge=material(0x4b3826,.9),metal=material(0x454b49,.72,.35),paint=material(0xa95d45,.9),cloth=material(0x8c8065,.98);
  const stoneTex=detailedSurfaceTexture("#c6b18c","rgba(91,70,47,.20)",1.4,1.2,"stone");
  const lightStoneTex=detailedSurfaceTexture("#d8c7a5","rgba(112,88,59,.18)",1.4,1.2,"stone");
@@ -90,6 +90,10 @@ function build(){
  if(mobilePerformance){for(const m of [sandstone,sandLight,sandDark]){m.bumpMap=null;m.bumpScale=0;}}
  const sandTex=canvasTexture("#b6a17e","#c5b28e",7,5);
  const tileTex=tileFloorTexture();
+ // Mild anisotropic filtering sharpens ground and wall textures at grazing angles
+ // without raising render resolution or enabling expensive mobile shadows.
+ const textureAnisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ for(const tex of [stoneTex,lightStoneTex,darkStoneTex,woodTex,sandTex,tileTex])tex.anisotropy=textureAnisotropy;
  const floorMat=new THREE.MeshStandardMaterial({color:0xb5a995,map:tileTex,roughness:.94,bumpMap:mobilePerformance?null:sandTex,bumpScale:mobilePerformance?0:.035});
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(56,42),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  // Dusty desert courtyard: warm sandstone walls, connected rooftops, towers and a distant domed landmark.
@@ -273,6 +277,7 @@ function makeKnife(){
 }
 function setWeapon(kind){
  if(!playing||over)return;
+ if(activeDebuff==="knifeOnly"&&kind!=="knife"){toast("KNIFE ONLY — DEBUFF ACTIVE");return;}
  const wasFiring=fireHoldTimer!==null;stopFiring();activeWeapon=kind==="knife"?"knife":"rifle";if(wasFiring)startFiring();
  if(gun)gun.visible=activeWeapon==="rifle";
  if(knife)knife.visible=activeWeapon==="knife";
@@ -287,7 +292,7 @@ function knifeAttack(){
  socket.emit("knifeAttack");
 }
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-function jump(){if(grounded&&playing&&!over&&!crouched){vy=7.2;grounded=false}}
+function jump(){if(activeDebuff==="noJump"){toast("NO JUMP — DEBUFF ACTIVE");return;}if(grounded&&playing&&!over&&!crouched){vy=7.2;grounded=false}}
 function toggleCrouch(){
  if(!playing||over)return;
  crouched=!crouched;
@@ -336,7 +341,7 @@ function bulletImpact(origin,direction){
 function startFiring(){
  if(fireHoldTimer!==null)return;
  shoot();
- fireHoldTimer=setInterval(()=>shoot(),activeWeapon==="knife"?520:(fireRateBonus?80:125));
+ fireHoldTimer=setInterval(()=>shoot(),activeWeapon==="knife"?520:(fireRateBonus?80:125)*(activeDebuff==="slowTrigger"?1.25:1));
 }
 function stopFiring(){
  if(fireHoldTimer!==null){clearInterval(fireHoldTimer);fireHoldTimer=null;}
@@ -424,7 +429,7 @@ function move(dt){
  let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y;
  let s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x;
  let inputLen=Math.hypot(f,s);if(inputLen>1){f/=inputLen;s/=inputLen}
- const sprint=!crouched&&!!(keys.ShiftLeft||keys.ShiftRight),maxSpeed=(crouched?3.35:(sprint?9.0:6.5))*(1+speedBonus);
+ const sprint=!crouched&&!!(keys.ShiftLeft||keys.ShiftRight),maxSpeed=(crouched?3.35:(sprint?9.0:6.5))*(1+speedBonus)*(activeDebuff==="heavyLegs"?.8:1);
  const accel=grounded?32:12,drag=grounded?23:3.2;
  const targetX=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*maxSpeed;
  const targetZ=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*maxSpeed;
@@ -444,11 +449,16 @@ function move(dt){
  const now=performance.now();if(now-lastMove>(mobilePerformance?33:40)){socket.emit("move",{x:pos.x,z:pos.z,yaw:yaw+recoilYaw,pitch:clamp(pitch+recoilPitch,-1.3,1.3)});lastMove=now;}
 }
 function showAbilityChoices(d){
- playing=false;over=false;selectedAbility=null;const panel=$("abilityPanel"),choices=$("abilityChoices");choices.innerHTML="";
+ $("abilityPanel").querySelector("h1").innerHTML="CHOOSE <b>ABILITY</b>";playing=false;over=false;selectedAbility=null;selectedDebuff=null;const panel=$("abilityPanel"),choices=$("abilityChoices");choices.innerHTML="";
  $("abilityRound").textContent="ROUND "+d.round;
  const visuals={vitality:{icon:"✚",type:"SURVIVAL",boost:"+30 HP",detail:"Raise your maximum health to 230 for this round.",tone:"mint"},power:{icon:"⌁",type:"WEAPON",boost:"+10 DMG",detail:"Add 10 damage to every bullet that hits.",tone:"amber"},swift:{icon:"➤",type:"MOBILITY",boost:"+15%",detail:"Move 15% faster to outmaneuver your rival.",tone:"blue"},magazine:{icon:"▤",type:"SUPPORT",boost:"+10 AMMO",detail:"Start this round with 10 extra reserve bullets.",tone:"violet"},rapidfire:{icon:"»",type:"WEAPON",boost:"+35% FIRE RATE",detail:"Shoot faster while holding FIRE. More bullets per second this round.",tone:"amber"}};
  d.choices.forEach((a,i)=>{const v=visuals[a.id]||{icon:"✦",type:"TACTICAL",boost:"UPGRADE",detail:a.description,tone:"mint"};const b=document.createElement("button");b.className="abilityCard tone-"+v.tone;b.innerHTML=`<span class="abilityIndex">0${i+1} / ROUND UPGRADE</span><span class="abilityArt" aria-hidden="true">${v.icon}</span><span class="abilityType">${v.type}</span><strong>${a.name}</strong><span class="abilityBoost">${v.boost}</span><span class="abilityDescription">${v.detail}</span><span class="abilitySelect">SELECT ABILITY</span>`;b.onclick=()=>{if(selectedAbility)return;selectedAbility=a.id;choices.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("chosen");b.querySelector(".abilitySelect").textContent="SELECTED ✓";$("abilityStatus").textContent="Loadout locked. Waiting for opponent...";socket.emit("chooseAbility",{ability:a.id});};choices.appendChild(b);});
  panel.classList.remove("hide");
+}
+function showDebuffChoices(d){
+ playing=false;over=false;selectedDebuff=null;const panel=$("abilityPanel"),choices=$("abilityChoices");choices.innerHTML="";$("abilityPanel").querySelector("h1").innerHTML="CHOOSE <b>DEBUFF</b>";$("abilityRound").textContent="ROUND "+d.round+" / PICK A DEBUFF FOR YOUR OPPONENT";$("abilityStatus").textContent="Choose one disadvantage to apply to your opponent this round.";
+ const visuals={knifeOnly:["🔪","WEAPON LOCK","KNIFE ONLY"],heavyLegs:["⚓","MOBILITY","-20% SPEED"],ammoTax:["▤","AMMO","-15 AMMO"],fragile:["♡","SURVIVAL","-30 HP"],weakShots:["⌁","WEAPON","-10 DAMAGE"],slowTrigger:["◷","WEAPON","-25% FIRE RATE"],shortRange:["⇢","RANGE","35M RANGE"],noJump:["⬇","MOVEMENT","NO JUMP"],bluntKnife:["⚔","MELEE","-20 DAMAGE"]};
+ d.choices.forEach((a,i)=>{const v=visuals[a.id]||["✦","TACTICAL","DEBUFF"];const b=document.createElement("button");b.className="abilityCard tone-amber";b.innerHTML=`<span class="abilityIndex">0${i+1} / OPPONENT DEBUFF</span><span class="abilityArt" aria-hidden="true">${v[0]}</span><span class="abilityType">${v[1]}</span><strong>${a.name}</strong><span class="abilityBoost">${v[2]}</span><span class="abilityDescription">${a.description}</span><span class="abilitySelect">SELECT DEBUFF</span>`;b.onclick=()=>{if(selectedDebuff)return;selectedDebuff=a.id;choices.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("chosen");b.querySelector(".abilitySelect").textContent="SELECTED ✓";$("abilityStatus").textContent="Debuff locked. Waiting for opponent...";socket.emit("chooseDebuff",{debuff:a.id});};choices.appendChild(b);});panel.classList.remove("hide");
 }
 function clearPirateChests(){
  for(const c of chestMeshes){if(scene)scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
@@ -477,12 +487,13 @@ function updateChestProximity(){
  nearChest=dist<=3.2?nearest:null;const show=!!nearChest;prompt.classList.toggle("hide",!show);prompt.textContent=show?"PRESS E / TAP OPEN CHEST":"";button.classList.toggle("hide",!show);if(!show)button.disabled=false;
 }
 function roundStart(d){
+ $("abilityPanel").querySelector("h1").innerHTML="CHOOSE <b>ABILITY</b>";
  if(!renderer)build();buildPirateChests(d.chests||[]);
  $("abilityPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");playing=true;over=false;crouched=false;$("crouchM").classList.remove("active");$("crouchM").textContent="CROUCH";
  let a=d.players.find(p=>p.id===me),b=d.players.find(p=>p.id!==me);
- if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;health(me,maxHp);}
+ if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;activeDebuff=a.debuff||null;if(activeDebuff==="fragile")maxHp=170;health(me,maxHp);}
  if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
- $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=120+(a?.extraAmmo||0);activeWeapon="rifle";if(gun)gun.visible=true;if(knife)knife.visible=false;$("am").parentElement.querySelector("small").textContent="ASSAULT RIFLE";updateAmmo();toast("ROUND "+d.round+" — FIGHT!");
+ $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=Math.max(0,120+(a?.extraAmmo||0)-(activeDebuff==="ammoTax"?15:0));activeWeapon=activeDebuff==="knifeOnly"?"knife":"rifle";if(gun)gun.visible=activeWeapon==="rifle";if(knife)knife.visible=activeWeapon==="knife";$("am").parentElement.querySelector("small").textContent=activeWeapon==="knife"?"TACTICAL KNIFE":"ASSAULT RIFLE";updateAmmo();toast(activeDebuff?"OPPONENT DEBUFF: "+activeDebuff.replace(/[A-Z]/g,m=>" "+m).toUpperCase():"ROUND "+d.round+" — FIGHT!");
 }
 function updateAppViewport(){const h=window.visualViewport?.height||window.innerHeight;document.documentElement.style.setProperty("--app-height",`${Math.round(h)}px`);}
 updateAppViewport();window.addEventListener("resize",updateAppViewport);window.visualViewport?.addEventListener("resize",updateAppViewport);
@@ -495,7 +506,7 @@ async function requestMobileLandscape(){
 $("create").onclick=()=>{requestMobileLandscape();socket.emit("createRoom",{},r=>r.ok?enter(r):$("status").textContent=r.message)};
 $("join").onclick=()=>{requestMobileLandscape();socket.emit("joinRoom",$("code").value,r=>r.ok?enter(r):$("status").textContent=r.message)};
 socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b)}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
-socket.on("abilityDraft",showAbilityChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
+socket.on("abilityDraft",showAbilityChoices);socket.on("debuffDraft",showDebuffChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
 socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){shotFeedback(true);if(d.headshot)toast("HEADSHOT! -"+d.damage)}if(d.targetId===me){damageFlash();toast("-"+d.damage+" HP")}});
 socket.on("knifeHit",d=>{if(d.attackerId===me){if(d.hit){shotFeedback(true);toast("KNIFE HIT - 55 DAMAGE")}else toast("OUT OF RANGE")}});socket.on("shotFired",d=>{if(d.shooterId===me){shotFeedback(!!d.hit);if(d.hit&&foe){const p=remoteTarget||remote;bloodBurst({x:p.x,y:1.25,z:p.z});}return;}const o=new THREE.Vector3(d.origin.x,d.origin.y,d.origin.z),v=new THREE.Vector3(d.dir.x,d.dir.y,d.dir.z);bulletTracer(o,v,34,0xff8b45);bulletImpact(o,v)});
 socket.on("roundOver",d=>{playing=false;over=true;$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;let won=d.winnerId===me;toast(d.matchWinner?(won?"MATCH WON!":"MATCH LOST"):(won?"ROUND WON!":"ROUND LOST"));$("state").textContent=d.matchWinner?(won?"VICTORY":"DEFEAT"):"NEXT ROUND"});

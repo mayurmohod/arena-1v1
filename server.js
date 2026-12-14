@@ -12,12 +12,13 @@ const abilities=[
  {id:"magazine",name:"EXTENDED MAG",description:"Start with +10 reserve ammo"},
  {id:"rapidfire",name:"RAPID FIRE",description:"Fire 35% faster while holding FIRE this round"}
 ];
-const view=r=>[...r.players.values()].map(p=>({id:p.id,x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,hp:p.hp,maxHp:p.maxHp||200,damageBonus:p.damageBonus||0,speedBonus:p.speedBonus||0,extraAmmo:p.extraAmmo||0,fireRateBonus:p.fireRateBonus||0}));
-function spawn(p,i){Object.assign(p,spawns[i],{hp:200,maxHp:200,damageBonus:0,speedBonus:0,extraAmmo:0,fireRateBonus:0,pitch:0,ability:null});}
+const debuffs=[{id:"knifeOnly",name:"KNIFE ONLY",description:"Opponent can only use their tactical knife."},{id:"heavyLegs",name:"HEAVY LEGS",description:"Opponent moves 20% slower."},{id:"ammoTax",name:"AMMO TAX",description:"Opponent starts with 15 fewer reserve bullets."},{id:"fragile",name:"FRAGILE",description:"Opponent has 30 less maximum HP."},{id:"weakShots",name:"WEAK SHOTS",description:"Opponent rifle bullets deal 10 less damage."},{id:"slowTrigger",name:"SLOW TRIGGER",description:"Opponent rifle fires 25% slower."},{id:"shortRange",name:"SHORT RANGE",description:"Opponent rifle damage is halved beyond 35 metres."},{id:"noJump",name:"NO JUMP",description:"Opponent cannot jump this round."},{id:"bluntKnife",name:"BLUNT KNIFE",description:"Opponent knife deals 20 less damage."}];
+const view=r=>[...r.players.values()].map(p=>({id:p.id,x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,hp:p.hp,maxHp:p.maxHp||200,damageBonus:p.damageBonus||0,speedBonus:p.speedBonus||0,extraAmmo:p.extraAmmo||0,fireRateBonus:p.fireRateBonus||0,debuff:p.debuff||null}));
+function spawn(p,i){Object.assign(p,spawns[i],{hp:200,maxHp:200,damageBonus:0,speedBonus:0,extraAmmo:0,fireRateBonus:0,pitch:0,ability:null,debuff:null});}
 function start(r,c){r.round++;r.status="choosing";resetChests(r);r.choices=new Map();r.picked=new Set();[...r.players.values()].forEach((p,i)=>{spawn(p,i);const shuffled=[...abilities];
   // Fisher-Yates shuffle: independently randomize the full ability pool for each player each round.
   for(let j=shuffled.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[shuffled[j],shuffled[k]]=[shuffled[k],shuffled[j]];}
-  r.choices.set(p.id,shuffled.slice(0,3));io.to(p.id).emit("abilityDraft",{round:r.round,choices:r.choices.get(p.id)});});}
+  r.choices.set(p.id,shuffled.slice(0,3));io.to(p.id).emit("abilityDraft",{round:r.round,choices:r.choices.get(p.id)});});r.debuffChoices=new Map();r.debuffPicked=new Set();}
 function beginRound(r,c){r.status="playing";io.to(c).emit("roundStart",{round:r.round,players:view(r),chests:r.chests||[]});}
 function raySphere(o,d,c,rad){let x=o.x-c.x,y=o.y-c.y,z=o.z-c.z,b=x*d.x+y*d.y+z*d.z,k=x*x+y*y+z*z-rad*rad,q=b*b-k;if(q<0)return null;let t=-b-Math.sqrt(q);return t>0?t:null;}
 io.on("connection",s=>{
@@ -29,8 +30,9 @@ io.on("connection",s=>{
   const a=(r.choices.get(s.id)||[]).find(x=>x.id===d?.ability);if(!a)return;
   p.ability=a.id;if(a.id==="vitality"){p.maxHp=230;p.hp=230;}else if(a.id==="power"){p.damageBonus=10;}else if(a.id==="swift"){p.speedBonus=.15;}else if(a.id==="magazine"){p.extraAmmo=10;}else if(a.id==="rapidfire"){p.fireRateBonus=.35;}
   r.picked.add(s.id);
-  if(r.picked.size===2)beginRound(r,s.data.room);
+  if(r.picked.size===2){for(const q of r.players.values()){const pool=[...debuffs];for(let j=pool.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[pool[j],pool[k]]=[pool[k],pool[j]];}r.debuffChoices.set(q.id,pool.slice(0,3));io.to(q.id).emit("debuffDraft",{round:r.round,choices:r.debuffChoices.get(q.id)});}}
  });
+ s.on("chooseDebuff",d=>{const r=rooms.get(s.data.room),p=r?.players.get(s.id);if(!r||!p||r.status!=="choosing"||r.debuffPicked.has(s.id))return;const chosen=(r.debuffChoices?.get(s.id)||[]).find(x=>x.id===d?.debuff);if(!chosen)return;const opponent=[...r.players.values()].find(x=>x.id!==s.id);if(!opponent)return;opponent.debuff=chosen.id;if(chosen.id==="fragile"){opponent.maxHp=170;opponent.hp=170;}r.debuffPicked.add(s.id);if(r.debuffPicked.size===2)beginRound(r,s.data.room);});
  s.on("openChest",d=>{
   const c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);
   if(!p||r.status!=="playing"||!d?.id)return;
@@ -54,21 +56,21 @@ io.on("connection",s=>{
    const facingX=-Math.sin(p.yaw),facingZ=-Math.cos(p.yaw);
    const facing=(dx*facingX+dz*facingZ)/(dist||1);
    if(dist<=2.25&&facing>.32){
-    const damage=55+(p.damageBonus||0);t.hp=Math.max(0,t.hp-damage);
+    const damage=Math.max(5,55+(p.damageBonus||0)-(p.debuff==="bluntKnife"?20:0));t.hp=Math.max(0,t.hp-damage);
     io.to(c).emit("damage",{targetId:t.id,hp:t.hp,shooterId:s.id,damage,headshot:false,melee:true});
     io.to(c).emit("knifeHit",{attackerId:s.id,targetId:t.id,hit:true});
     if(t.hp===0){r.wins.set(s.id,(r.wins.get(s.id)||0)+1);let matchWinner=r.wins.get(s.id)>=5;r.status=matchWinner?"matchOver":"roundOver";io.to(c).emit("roundOver",{winnerId:s.id,wins:Object.fromEntries(r.wins),matchWinner});if(!matchWinner){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.has(c)&&r.players.size===2)start(r,c)},2600);}}
    }else{io.to(s.id).emit("knifeHit",{attackerId:s.id,targetId:null,hit:false});}
   });
  s.on("move",d=>{let r=rooms.get(s.data.room),p=r?.players.get(s.id);if(!p||r.status!=="playing"||!d)return;p.x=clamp(d.x,-13,13);p.z=clamp(d.z,-9,9);p.yaw=clamp(d.yaw,-1000,1000);p.pitch=clamp(d.pitch,-1.4,1.4);s.to(s.data.room).emit("playerMoved",{id:p.id,x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch});});
- s.on("shoot",()=>{let c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);if(!p||r.status!=="playing")return;let now=Date.now();if(now-(r.last.get(s.id)||0)<(p.fireRateBonus?72:110))return;r.last.set(s.id,now);let d={x:-Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*Math.cos(p.pitch)},o={x:p.x,y:1.58,z:p.z},t=[...r.players.values()].find(q=>q.id!==s.id),hit=false;
+ s.on("shoot",()=>{let c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);if(!p||r.status!=="playing"||p.debuff==="knifeOnly")return;let now=Date.now(),interval=(p.fireRateBonus?72:110)*(p.debuff==="slowTrigger"?1.25:1);if(now-(r.last.get(s.id)||0)<interval)return;r.last.set(s.id,now);let d={x:-Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*Math.cos(p.pitch)},o={x:p.x,y:1.58,z:p.z},t=[...r.players.values()].find(q=>q.id!==s.id),hit=false;
  if(t&&t.hp>0){
    const bodyDist=raySphere(o,d,{x:t.x,y:1.05,z:t.z},.62);
    const headDist=raySphere(o,d,{x:t.x,y:1.84,z:t.z},.27);
    const headshot=headDist!==null&&(bodyDist===null||headDist<=bodyDist);
    const dist=headshot?headDist:bodyDist;
    if(dist!==null&&dist<65){
-    const damage=(headshot?80:30)+(p.damageBonus||0);
+    const baseDamage=p.debuff==="shortRange"&&dist>35?Math.round((headshot?80:30)*.5):(headshot?80:30);const damage=Math.max(5,baseDamage+(p.damageBonus||0)-(p.debuff==="weakShots"?10:0));
     t.hp=Math.max(0,t.hp-damage);hit=true;
     io.to(c).emit("damage",{targetId:t.id,hp:t.hp,shooterId:s.id,damage,headshot});if(t.hp===0){r.wins.set(s.id,(r.wins.get(s.id)||0)+1);let matchWinner=r.wins.get(s.id)>=5;r.status=matchWinner?"matchOver":"roundOver";io.to(c).emit("roundOver",{winnerId:s.id,wins:Object.fromEntries(r.wins),matchWinner});if(!matchWinner){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.has(c)&&r.players.size===2)start(r,c)},2600);}}}}
  io.to(c).emit("shotFired",{shooterId:s.id,origin:o,dir:d,hit,targetId:hit&&t?t.id:null,impact:hit&&t?{x:t.x,y:1.25,z:t.z}:null});});
