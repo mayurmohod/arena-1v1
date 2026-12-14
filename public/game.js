@@ -71,13 +71,44 @@ function tileFloorTexture(){
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,4);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 function addCylinder(x,y,z,rt,rb,h,mat,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);shootableMeshes.push(o);const r=Math.max(rt,rb);solidBoxes.push({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,bottom:y-h/2,top:y+h/2});return o;}
+function addUltraEnvironmentDetail(){
+ // Small, non-colliding environmental detail: scattered limestone, chipped masonry,
+ // dust clumps and worn ground fragments. Instancing keeps the draw-call cost low.
+ const stoneMat=new THREE.MeshStandardMaterial({color:0x9b8b70,roughness:1,metalness:0});
+ const stoneGeo=new THREE.IcosahedronGeometry(.12,1);
+ const stones=new THREE.InstancedMesh(stoneGeo,stoneMat,260);const dummy=new THREE.Object3D();let n=0;
+ for(let i=0;i<260;i++){
+  const x=(Math.random()-.5)*51,z=(Math.random()-.5)*37;
+  if(Math.abs(x)<8&&Math.abs(z)<7)continue;
+  const scale=.35+Math.random()*1.35;dummy.position.set(x,.035+Math.random()*.025,z);dummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);dummy.scale.set(scale,.35*scale,.7*scale);dummy.updateMatrix();stones.setMatrixAt(n++,dummy.matrix);
+ }
+ stones.count=n;stones.instanceMatrix.needsUpdate=true;stones.receiveShadow=true;stones.castShadow=true;scene.add(stones);
+ const rubbleGeo=new THREE.BoxGeometry(.22,.09,.13),rubbleMat=new THREE.MeshStandardMaterial({color:0xb7a17c,roughness:.98});
+ const rubble=new THREE.InstancedMesh(rubbleGeo,rubbleMat,100);let r=0;
+ for(const [cx,cz] of [[-15,-8],[-16,8],[15,-8],[16,8],[-5,15],[6,-15]])for(let i=0;i<17;i++){
+  const x=cx+(Math.random()-.5)*5,z=cz+(Math.random()-.5)*3;dummy.position.set(x,.055,z);dummy.rotation.set(0,Math.random()*Math.PI,0);dummy.scale.set(.4+Math.random()*1.5,.5+Math.random(),.5+Math.random()*1.2);dummy.updateMatrix();rubble.setMatrixAt(r++,dummy.matrix);
+ }
+ rubble.count=r;rubble.instanceMatrix.needsUpdate=true;rubble.castShadow=true;rubble.receiveShadow=true;scene.add(rubble);
+ // Fine masonry seams and worn parapet coping add scale to the existing architecture.
+ const seamMat=new THREE.MeshStandardMaterial({color:0x88765d,roughness:1});
+ for(const [x,z,w] of [[-12,-8.05,5],[12,-7.45,5],[-7,6.55,7],[8,6.55,8]]){
+  for(let j=0;j<Math.floor(w/.72);j++){
+   const seam=new THREE.Mesh(new THREE.BoxGeometry(.018,.025,.035),seamMat);seam.position.set(x-w/2+.36+j*.72,4.18,z-.02);scene.add(seam);
+  }
+ }
+ // Weathered timber grain strips on the visible crate faces.
+ const grainMat=new THREE.MeshStandardMaterial({color:0x493522,roughness:1});
+ for(const [x,z,w,h,d] of [[-6,-4,1.65,1.25,1.4],[-5.7,-2.8,1.2,1.05,1.1],[1.5,-5.4,1.5,1.25,1.35],[7.7,3.7,1.5,1.15,1.35],[-9,5.4,1.4,1.05,1.25],[3.4,6.3,1.3,1.15,1.25]]){
+  for(let j=0;j<3;j++){const line=new THREE.Mesh(new THREE.BoxGeometry(w*.72,.018,.018),grainMat);line.position.set(x,h*(.25+j*.23),z-d/2-.055);scene.add(line);}
+ }
+}
 function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0xc9b99b);scene.fog=new THREE.Fog(0xc9b99b,78,175);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,260);
- renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance,powerPreference:"high-performance",precision:"highp"});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.96):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1.08:1.12;
+ renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance,powerPreference:"high-performance",precision:"highp"});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.96):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1.08:1.12;renderer.useLegacyLights=false;
  scene.add(new THREE.HemisphereLight(0xffe8cf,0x55505a,mobilePerformance?1.32:1.25));
  qualitySun=new THREE.DirectionalLight(0xffdfb5,mobilePerformance?3.15:3.0);qualitySun.position.set(-13,24,11);qualitySun.castShadow=!mobilePerformance;if(!mobilePerformance){qualitySun.shadow.mapSize.set(2048,2048);qualitySun.shadow.camera.left=-36;qualitySun.shadow.camera.right=36;qualitySun.shadow.camera.top=30;qualitySun.shadow.camera.bottom=-30;}scene.add(qualitySun);
- const fill=new THREE.DirectionalLight(0xd4dded,mobilePerformance?.88:.8);fill.position.set(12,8,-10);scene.add(fill);applyGraphicsQuality(graphicsPreset);
+ const fill=new THREE.DirectionalLight(0xd4dded,mobilePerformance?.88:.8);fill.position.set(12,8,-10);scene.add(fill);const skyBounce=new THREE.HemisphereLight(0xf3dfc0,0x74614b,.34);scene.add(skyBounce);applyGraphicsQuality(graphicsPreset);
  const sandstone=material(0xc6b18c,.98),sandLight=material(0xd8c7a5,.96),sandDark=material(0x927c5e,.98),wood=material(0x755638,.92),woodEdge=material(0x4b3826,.9),metal=material(0x454b49,.72,.35),paint=material(0xa95d45,.9),cloth=material(0x8c8065,.98);
  const stoneTex=detailedSurfaceTexture("#c6b18c","rgba(91,70,47,.20)",1.4,1.2,"stone");
  const lightStoneTex=detailedSurfaceTexture("#d8c7a5","rgba(112,88,59,.18)",1.4,1.2,"stone");
@@ -177,6 +208,7 @@ function build(){
    solidBoxes.push({minX:x+(i-1)*.7-.55,maxX:x+(i-1)*.7+.55,minZ:z-.4,maxZ:z+.4,bottom:0,top:.62});
  }
  // Warm desert lighting is configured above.
+ addUltraEnvironmentDetail();
  // Painted site markings.
  const siteMark=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({color:0xb95f43,side:THREE.DoubleSide}));siteMark.rotation.x=-Math.PI/2;siteMark.position.set(-9,.025,-6);scene.add(siteMark);
  makeEnemy();makeGun();makeKnife();clock=new THREE.Clock();
@@ -424,14 +456,14 @@ function applyGraphicsQuality(preset){
   auto:{scale:mobilePerformance?Math.min(dpr,.96):Math.min(dpr,1.6),shadows:!mobilePerformance,shadowSize:1024,exposure:mobilePerformance?1.08:1.12,adaptive:mobilePerformance},
   performance:{scale:Math.min(dpr,.72),shadows:false,shadowSize:512,exposure:1.06,adaptive:false},
   balanced:{scale:Math.min(dpr,1.0),shadows:false,shadowSize:1024,exposure:1.08,adaptive:false},
-  high:{scale:Math.min(dpr,1.35),shadows:true,shadowSize:1024,exposure:1.1,adaptive:false},
-  ultra:{scale:Math.min(dpr,1.75),shadows:true,shadowSize:2048,exposure:1.12,adaptive:false}
+  high:{scale:Math.min(dpr,mobilePerformance?1.0:1.5),shadows:true,shadowSize:2048,exposure:1.12,adaptive:false},
+  ultra:{scale:Math.min(dpr,mobilePerformance?1.35:2.0),shadows:true,shadowSize:4096,exposure:1.16,adaptive:false}
  };
  const q=profiles[graphicsPreset]||profiles.auto;
  mobileScale=q.scale;
  renderer.setPixelRatio(mobileScale);renderer.setSize(innerWidth,innerHeight,false);
  renderer.shadowMap.enabled=q.shadows;
- if(qualitySun){qualitySun.castShadow=q.shadows;qualitySun.shadow.mapSize.set(q.shadowSize,q.shadowSize);qualitySun.shadow.camera.left=-36;qualitySun.shadow.camera.right=36;qualitySun.shadow.camera.top=30;qualitySun.shadow.camera.bottom=-30;qualitySun.shadow.needsUpdate=true;}
+ if(qualitySun){qualitySun.castShadow=q.shadows;qualitySun.shadow.mapSize.set(q.shadowSize,q.shadowSize);qualitySun.shadow.camera.left=-36;qualitySun.shadow.camera.right=36;qualitySun.shadow.camera.top=30;qualitySun.shadow.camera.bottom=-30;qualitySun.shadow.bias=-0.00012;qualitySun.shadow.normalBias=0.025;qualitySun.shadow.radius=graphicsPreset==="ultra"?4:2;qualitySun.shadow.needsUpdate=true;}
  renderer.toneMappingExposure=q.exposure;
  scene?.traverse?.(o=>{const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);for(const m of mats){for(const key of ["map","normalMap","roughnessMap","bumpMap"]){const t=m[key];if(t&&"anisotropy" in t)t.anisotropy=graphicsPreset==="ultra"?Math.min(renderer.capabilities.getMaxAnisotropy(),8):graphicsPreset==="high"?Math.min(renderer.capabilities.getMaxAnisotropy(),4):1;}}});
  if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;

@@ -1,12 +1,12 @@
-# ARENA 1v1 V5.43 — Graphics Presets
+# ARENA 1v1 V5.44 — Ultra Environment Detail Upgrade
 
-Settings > Graphics Quality now offers:
+Built from V5.43. Online multiplayer through the existing Render/Socket.IO server is unchanged. No LAN mode is included.
+
+## Graphics presets
 - AUTO: adapts mobile render scale based on frame timing.
-- PERFORMANCE: low render scale, no shadows.
-- BALANCED: 1.0 DPR cap, no shadows.
-- HIGH: up to 1.35 DPR, realtime directional shadows (1024 map), improved texture anisotropy.
-- ULTRA: up to 1.75 DPR, realtime directional shadows (2048 map), higher texture anisotropy and exposure.
+- PERFORMANCE: low render scale, shadows disabled.
+- BALANCED: 1.0 DPR cap, shadows disabled.
+- HIGH: enhanced desktop/mobile render scale and 2048 directional shadow map.
+- ULTRA: up to 2.0 DPR on desktop (1.35 cap on touch devices), 4096 directional shadow map, higher-quality shadow filtering, enhanced exposure/lighting, anisotropic texture filtering, and added environmental stone rubble, dust fragments, masonry seams and crate grain details.
 
-High/Ultra can heat phones, drain battery and reduce FPS. Actual PC-like visual parity depends on device GPU, screen resolution, browser and thermal limits; not guaranteed on every phone. Users can switch back to Auto or Performance if FPS drops. The renderer's antialiasing is still selected at renderer creation, so mobile presets retain the mobile-safe antialias setting.
-
-Preset is stored in local browser storage. Apply it from Settings > Graphics Quality > Apply Graphics.
+Choose Settings > Graphics Quality > ULTRA > Apply Graphics. Ultra is intended for powerful desktop GPUs; on phones, use High or Auto if frame rate drops.
