@@ -52,29 +52,3 @@ This is still a prototype. Movement is client-simulated and transmitted to the s
 V5.1 controls: Press C to toggle crouch on desktop, or use the CROUCH button on mobile. Crouching lowers the camera, slows movement, and reduces rifle recoil. Rifle fire now has an original tactical-FPS-style vertical and slight horizontal recoil pattern; crouching makes it easier to control.
 
 V5.2 map update: expanded arena floor and outer play space, added flank lanes and extra cover, moved spawn points to opposite ends behind sight blockers so opponents are not visible at round start.
-
-
-V5.4 – Crosshair recoil: rifle fire now visibly pushes the crosshair upward with the existing horizontal spray pattern. The reticle gradually returns to center after firing stops. Crouching reduces the reticle kick. The weapon's recoil pattern also continues to affect shot direction.
-
-
-V5.5 – Opposite-end spawns: players now spawn at x=-24 and x=+24 on opposite ends of the expanded arena, facing inward toward the center.
-
-
-V5.6 – New symmetrical three-lane desert arena: rebuilt the playable map around opposite-end spawn zones, a central raised landmark, open mid-lane approaches, mirrored upper/lower flank routes, sandstone gatehouses, side buildings, crates, barrels, lamps and route markings. Both players still spawn at opposite ends facing inward. Existing weapons, abilities, recoil, crouch and mobile controls are retained.
-
-
-V5.7 – After ability selection, each player chooses one opponent debuff. KNIFE LOCK prevents rifle use (enforced server-side), HEAVY LEGS reduces movement speed by 20%, and AMMO TAX removes 15 reserve bullets. Both players must choose both drafts before the round begins. Movement bounds now match the expanded arena.
-\n\nV5.8 – Fullscreen gameplay: attempts browser fullscreen from the user's Create Room or Join gesture, adds an in-game FULLSCREEN / EXIT FULL toggle, and uses a fixed 100dvh viewport with mobile safe-area handling. Browser fullscreen availability depends on browser/device support; iOS browsers may restrict webpage fullscreen.\n
-
-## V5.19 Mobile performance and control customization
-- Mobile renderer uses a lower pixel ratio, disables antialiasing and real-time shadows to reduce GPU load.
-- Compact FPS-style mobile control layout with left movement joystick and right action cluster.
-- Mobile settings gear provides control size adjustment, drag-to-reposition mode, and reset layout. Preferences are saved in the browser.
-- Desktop rendering settings remain unchanged.
-
-
-## V5.20 — Mobile touch and HUD fix
-- Added touch activation to the existing OPEN CHEST button and chest prompt; a short tap in the look area also opens a nearby chest.
-- Fixed mobile settings gear hit-testing by explicitly enabling pointer events and using touch-safe pointer handling.
-- Reworked mobile action controls into a compact icon-only layout with a large fire control, inspired by common mobile FPS layouts.
-- Preserved keyboard E for desktop chest opening and the existing desktop controls.

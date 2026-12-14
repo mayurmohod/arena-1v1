@@ -1,11 +1,6 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const socket=io(),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-window.addEventListener("error",e=>{console.error("ARENA runtime error:",e.error||e.message);const box=$("lobbyStatus")||$("status");if(box)box.textContent="Game error: "+(e.message||"unknown error")+". Please reload and check the browser console.";});
-window.addEventListener("unhandledrejection",e=>{console.error("ARENA async error:",e.reason);const box=$("lobbyStatus")||$("status");if(box)box.textContent="Game loading error. Check your internet connection and reload.";});
-window.addEventListener("resize",()=>{if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.0:1.6));}});
-
-
-let bloodParticles=[],solidBoxes=[],shootableMeshes=[];let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-24,0,0),velocity=new THREE.Vector2(),remote={x:24,z:0,yaw:Math.PI/2,hp:200},remoteTarget={x:24,z:0,yaw:Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null,forcedKnife=false,chestMeshes=[],nearChest=null,roundTimer=180,roundTimerInterval=null;
+let bloodParticles=[],solidBoxes=[],shootableMeshes=[];let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null;
 function material(c,r=.8,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
 function addBox(x,y,z,sx,sy,sz,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);shootableMeshes.push(o);if(y-sy/2<2.2&&y+sy/2>.05)solidBoxes.push({minX:x-sx/2,maxX:x+sx/2,minZ:z-sz/2,maxZ:z+sz/2,bottom:y-sy/2,top:y+sy/2});}
 function canvasTexture(base,accent,rx=1,ry=1){
@@ -78,12 +73,9 @@ function addCylinder(x,y,z,rt,rb,h,mat,seg=12){const o=new THREE.Mesh(new THREE.
 function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0xc9b99b);scene.fog=new THREE.Fog(0xc9b99b,78,175);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,260);
- const mobileDevice=matchMedia("(pointer:coarse)").matches;
- renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:"high-performance",stencil:false,depth:true});
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.0:1.6));document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene.add(new THREE.HemisphereLight(0xffe8cf,0x55505a,1.25));
- const sun=new THREE.DirectionalLight(0xffdfb5,3.0);sun.position.set(-13,24,11);sun.castShadow=!mobileDevice;if(!mobileDevice)sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffdfb5,3.0);sun.position.set(-13,24,11);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
  const fill=new THREE.DirectionalLight(0xd4dded,.8);fill.position.set(12,8,-10);scene.add(fill);
  const sandstone=material(0xc6b18c,.98),sandLight=material(0xd8c7a5,.96),sandDark=material(0x927c5e,.98),wood=material(0x755638,.92),woodEdge=material(0x4b3826,.9),metal=material(0x454b49,.72,.35),paint=material(0xa95d45,.9),cloth=material(0x8c8065,.98);
  const stoneTex=detailedSurfaceTexture("#c6b18c","rgba(91,70,47,.20)",1.4,1.2,"stone");
@@ -97,128 +89,116 @@ function build(){
  const sandTex=canvasTexture("#b6a17e","#c5b28e",7,5);
  const tileTex=tileFloorTexture();
  const floorMat=new THREE.MeshStandardMaterial({color:0xb5a995,map:tileTex,roughness:.94,bumpMap:sandTex,bumpScale:.035});
-
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(56,42),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
- // NEW ARENA LAYOUT: a clear, symmetrical three-lane desert battleground.
- // Players enter from opposite ends; all three routes lead into the central fight zone.
+ // Dusty desert courtyard: warm sandstone walls, connected rooftops, towers and a distant domed landmark.
  const wall=(x,z,w,h,d=0.65,y=h/2,mat=sandstone)=>addBox(x,y,z,w,h,d,mat);
- // Outer perimeter, with the two long sides kept open enough for readable flank routes.
+ // Perimeter walls are deliberately broken into sections to create alleys and sightlines.
+ wall(-5.65,-11.65,20.7,5);wall(12.65,-11.65,6.7,5);wall(-11,11.65,10,4.4);wall(8,11.65,16,4.4);
+ // Expanded outer perimeter; old side barriers are moved outward to open two flank routes.
  wall(-27.6,0,.8,5,41);wall(27.6,0,.8,5,41);
  wall(0,-20.6,55.2,5,.8);wall(0,20.6,55.2,5,.8);
-
- // Spawn-end markers and low protective side cover. The center approach stays open.
- for(const side of [-1,1]){
-   const sx=side*22.3;
-   addBox(sx,1.45,-7.6,3.2,2.9,1.0,sandLight);
-   addBox(sx,1.45,7.6,3.2,2.9,1.0,sandLight);
-   addBox(side*18.1,1.05,-13.0,2.5,2.1,2.0,wood);
-   addBox(side*18.1,1.05,13.0,2.5,2.1,2.0,wood);
-   wall(side*15.0,-9.8,5.2,1.5,.72,.75,sandDark);
-   wall(side*15.0,9.8,5.2,1.5,.72,.75,sandDark);
+ // Outer-lane cover: low stone barricades, crates and broken wall sections for longer rotations.
+ wall(-21,-10,7,2.2,.7,1.1,sandDark);wall(-21,10,7,2.2,.7,1.1,sandDark);
+ wall(21,-10,7,2.2,.7,1.1,sandDark);wall(21,10,7,2.2,.7,1.1,sandDark);
+ addBox(-23,1.05,-5,2.2,2.1,2.2,wood);addBox(-23,1.05,5,2.2,2.1,2.2,wood);
+ addBox(23,1.05,-5,2.2,2.1,2.2,wood);addBox(23,1.05,5,2.2,2.1,2.2,wood);
+ addBox(-18,1.2,-14,3,2.4,2.4,sandLight);addBox(-18,1.2,14,3,2.4,2.4,sandLight);
+ addBox(18,1.2,-14,3,2.4,2.4,sandLight);addBox(18,1.2,14,3,2.4,2.4,sandLight);
+ // Far-side tall block and central archway opening.
+ wall(-5,-10.9,9,7,1.15,3.5,sandLight);wall(12,-10.9,7,6,1.15,3,sandstone);
+ wall(4,-10.95,1.1,3.2,1.1,3.1,sandLight);wall(10,-10.95,1.1,3.2,1.1,3.1,sandLight);
+ wall(7,-10.95,5.2,1.1,1.1,5.4,sandLight);
+ // Arch tunnel framing and dark recess.
+ wall(7,-10.15,4.6,2.7,.35,1.35,sandDark);
+ // Side buildings, stepped roofs and parapets.
+ wall(-12,-5.4,5,6,5.4,3,sandstone);wall(-12,1.1,5,4.4,5.2,2.2,sandLight);
+ wall(12,-4.7,5,5.5,5.6,2.75,sandLight);wall(12,2.2,5,4.5,5.4,2.25,sandstone);
+ wall(-7,8.9,7,4.2,4.5,2.1,sandstone);wall(8,8.9,8,4.2,4.5,2.1,sandLight);
+ // Roof ledges and crenellations.
+ for(const [x,z,w] of [[-12,-8.1,5],[12,-7.5,5],[-7,6.6,7],[8,6.6,8]]){
+   addBox(x,4.35,z,w,.28,.22,sandDark);
+   for(let k=-1;k<=1;k++)addBox(x+k*w*.32,4.62,z,.42,.42,.38,sandLight);
  }
-
- // Matching sandstone gatehouse silhouettes frame both ends without blocking the spawn-to-mid route.
- for(const side of [-1,1]){
-   wall(side*19.1,-17.1,7.0,4.6,1.0,2.3,sandstone);
-   wall(side*19.1,17.1,7.0,4.6,1.0,2.3,sandstone);
-   addBox(side*19.1,4.68,-17.1,7.2,.25,1.18,sandDark);
-   addBox(side*19.1,4.68,17.1,7.2,.25,1.18,sandDark);
-   for(const z of [-17.1,17.1]){
-     addBox(side*19.1,5.05,z,1.05,.5,1.25,sandLight);
-   }
+ // Small tower with a pale dome in the back skyline.
+ addBox(-2,3.3,-9.6,3.1,6.6,3.1,sandLight);
+ addBox(-2,6.65,-9.6,3.45,.22,3.45,sandDark);
+ const towerDome=new THREE.Mesh(new THREE.SphereGeometry(1.72,24,16,0,Math.PI*2,0,Math.PI/2),sandLight);towerDome.position.set(-2,6.75,-9.6);towerDome.scale.y=.82;towerDome.castShadow=true;scene.add(towerDome);
+ const finial=new THREE.Mesh(new THREE.ConeGeometry(.13,.65,10),metal);finial.position.set(-2,8.25,-9.6);scene.add(finial);
+ // Recessed windows, wooden shutters and plaster trim on facades.
+ for(const [x,z] of [[-12,-8.63],[-10.4,-8.63],[12,-7.52],[13.5,-7.52],[-7,6.62],[8,6.62]]){
+   addBox(x,3.1,z,.72,1.05,.12,sandDark);addBox(x,3.1,z-.075,.48,.78,.04,wood);
+   addBox(x,3.66,z-.11,.86,.1,.08,sandLight);addBox(x,2.54,z-.11,.86,.1,.08,sandLight);
  }
-
- // Central landmark: raised square platform, low surrounding walls and a stone obelisk.
- addBox(0,.28,0,7.2,.56,7.2,sandDark);
- addBox(0,.62,0,6.6,.18,6.6,sandLight);
- addBox(0,1.45,0,1.25,1.65,1.25,sandstone);
- addBox(0,2.35,0,1.55,.22,1.55,sandDark);
- const centerCap=new THREE.Mesh(new THREE.ConeGeometry(.78,1.05,4),sandLight);
- centerCap.position.set(0,2.95,0);centerCap.rotation.y=Math.PI/4;centerCap.castShadow=true;scene.add(centerCap);
-
- // Mid-lane cover: low staggered barricades leave clear firing gaps and routes around them.
- for(const [x,z,rot,len] of [
-   [-6.8,0,0,3.6],[6.8,0,0,3.6],
-   [-10.2,-4.8,Math.PI/2,3.0],[10.2,4.8,Math.PI/2,3.0],
-   [-10.2,4.8,Math.PI/2,3.0],[10.2,-4.8,Math.PI/2,3.0]
- ]){
-   const sx=rot===0?len:.72,sz=rot===0?.72:len;
-   addBox(x,.7,z,sx,1.4,sz,sandstone);
-   addBox(x,1.43,z,sx+.12,.12,sz+.12,sandLight);
+ // Dark timber framing and covered passage details, matching the readable stylized FPS look.
+ for(const [x,z,w] of [[-5.65,-11.22,20.7],[12.65,-11.22,6.7],[-11,11.22,10],[8,11.22,16]]){
+  addBox(x,2.95,z,w,.16,.18,woodEdge);
+  addBox(x,4.72,z,w,.14,.18,woodEdge);
  }
-
- // Upper and lower flank lanes: mirrored crates, barrels and broken low walls.
- for(const side of [-1,1]){
-   for(const z of [-13.8,13.8]){
-     addBox(side*8.4,.62,z,3.0,1.24,1.0,sandDark);
-     addBox(side*8.4,1.28,z,3.15,.12,1.12,sandLight);
-     addBox(side*13.2,1.0,z,1.55,2.0,1.45,wood);
-     addCylinder(side*5.0,.62,z,.43,.43,1.24,metal,16);
-   }
+ // Exposed roof rafters over the rear portion of the courtyard.
+ for(let i=0;i<13;i++){
+  const x=-10+i*1.65;
+  addBox(x,6.65,-8.2,.22,.24,7.0,wood);
  }
-
- // Matching side buildings add height and a strong desert-fortress identity.
- for(const side of [-1,1]){
-   wall(side*12.8,-7.6,4.6,4.8,4.8,2.4,side<0?sandstone:sandLight);
-   wall(side*12.8,7.6,4.6,4.8,4.8,2.4,side<0?sandLight:sandstone);
-   addBox(side*12.8,4.86,-7.6,5.0,.22,5.0,sandDark);
-   addBox(side*12.8,4.86,7.6,5.0,.22,5.0,sandDark);
-   // Recessed dark window panels and pale trim.
-   for(const z of [-7.6,7.6]){
-     addBox(side*12.8,2.7,z-2.46,.8,1.1,.12,sandDark);
-     addBox(side*12.8,2.7,z-2.54,.48,.82,.05,wood);
-     addBox(side*12.8,3.3,z-2.58,.92,.1,.08,sandLight);
-   }
+ for(const [x,z] of [[-8.7,-10.1],[5.2,-10.1],[13.7,-3.8],[-13.7,2.4]]){
+  const lamp=new THREE.Group();
+  const mount=new THREE.Mesh(new THREE.BoxGeometry(.16,.42,.12),woodEdge);mount.position.set(0,-.05,0);lamp.add(mount);
+  const glow=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,.2),new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0xffa52f,emissiveIntensity:1.6,roughness:.35}));
+  glow.position.set(0,-.32,-.03);lamp.add(glow);lamp.position.set(x,3.45,z);scene.add(lamp);
+  const light=new THREE.PointLight(0xffc66e,1.25,7,2);light.position.set(x,3.2,z-.25);scene.add(light);
  }
-
- // Short timber awnings and lamps around the mid approaches.
- for(const side of [-1,1]){
-   for(const z of [-10.2,10.2]){
-     addBox(side*5.0,3.0,z,3.8,.16,.2,woodEdge);
-     for(let k=-1;k<=1;k++)addBox(side*(5.0+k*1.55),2.8,z,.14,.55,.16,wood);
-     const lamp=new THREE.Group();
-     const mount=new THREE.Mesh(new THREE.BoxGeometry(.16,.42,.12),woodEdge);mount.position.set(0,-.05,0);lamp.add(mount);
-     const glow=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,.2),new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0xffa52f,emissiveIntensity:1.6,roughness:.35}));
-     glow.position.set(0,-.32,-.03);lamp.add(glow);lamp.position.set(side*5.0,3.15,z);scene.add(lamp);
-     const light=new THREE.PointLight(0xffc66e,1.0,6,2);light.position.set(side*5.0,2.95,z-.25);scene.add(light);
-   }
+ // Main courtyard cover: stacked timber crates, low masonry walls, barrels and sandbags.
+ function crateStack(x,z,w=1.35,h=1.2,d=1.15){
+   addBox(x,h/2,z,w,h,d,wood);addBox(x,h+.035,z,w+.06,.07,d+.06,woodEdge);
+   for(let k=-1;k<=1;k++){addBox(x+k*w*.3,h*.52,z-d/2-.025,.075,h*.78,.045,sandDark);addBox(x+k*w*.3,h*.52,z+d/2+.025,.075,h*.78,.045,sandDark);}
+   addBox(x,h*.53,z,w*.82,.055,d*.76,woodEdge);
  }
-
- // Visible ground markings identify the three routes and the central combat area.
- const markMat=new THREE.MeshBasicMaterial({color:0x9c6545,transparent:true,opacity:.48,side:THREE.DoubleSide});
- for(const z of [-13.8,0,13.8]){
-   const stripe=new THREE.Mesh(new THREE.PlaneGeometry(1.1,26),markMat);
-   stripe.rotation.x=-Math.PI/2;stripe.position.set(0,.018,z);scene.add(stripe);
+ crateStack(-6,-4,1.65,1.25,1.4);crateStack(-5.7,-2.8,1.2,1.05,1.1);
+ crateStack(1.5,-5.4,1.5,1.25,1.35);crateStack(7.7,3.7,1.5,1.15,1.35);
+ crateStack(-9,5.4,1.4,1.05,1.25);crateStack(3.4,6.3,1.3,1.15,1.25);
+ // Low stone dividers create recognizable cover lanes but can be jumped onto.
+ for(const [x,z,rot,len] of [[-2,-1.8,0,3.6],[4,0,0,3.2],[-10,0,Math.PI/2,3.3],[10,-1.5,Math.PI/2,3.1],[0,9,0,4.2]]){
+   const sx=rot===0?len:.62,sz=rot===0?.62:len;
+   addBox(x,.62,z,sx,1.24,sz,sandstone);
+   addBox(x,1.26,z,sx+.08,.12,sz+.08,sandLight);
  }
- const centerRing=new THREE.Mesh(new THREE.RingGeometry(4.9,5.12,64),new THREE.MeshBasicMaterial({color:0xd0a56d,transparent:true,opacity:.8,side:THREE.DoubleSide}));
- centerRing.rotation.x=-Math.PI/2;centerRing.position.y=.025;scene.add(centerRing);
+ // Metal barrels and cloth sandbags as additional solid cover.
+ for(const [x,z] of [[-13,-3],[13,4],[-13,4],[13,-4]]){
+   addCylinder(x,.62,z,.43,.43,1.24,material(0x77715f,.8,.28),16);
+   addCylinder(x,.12,z,.46,.46,.12,metal,16);addCylinder(x,1.23,z,.46,.46,.12,metal,16);
+ }
+ for(const [x,z] of [[-2,-8],[2,8]])for(let i=0;i<3;i++){
+   const bag=new THREE.Mesh(new THREE.SphereGeometry(.55,12,8),cloth);bag.scale.set(1,.48,.72);bag.position.set(x+(i-1)*.7,.35,z);bag.castShadow=true;scene.add(bag);
+   solidBoxes.push({minX:x+(i-1)*.7-.55,maxX:x+(i-1)*.7+.55,minZ:z-.4,maxZ:z+.4,bottom:0,top:.62});
+ }
  // Warm desert lighting is configured above.
  // Painted site markings.
  const siteMark=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({color:0xb95f43,side:THREE.DoubleSide}));siteMark.rotation.x=-Math.PI/2;siteMark.position.set(-9,.025,-6);scene.add(siteMark);
  makeEnemy();makeGun();makeKnife();clock=new THREE.Clock();
- addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyR")reload();if(e.code==="Space")jump();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyE")tryOpenChest();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
+ addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")jump();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
  renderer.domElement.addEventListener("click",()=>{if(!matchMedia("(pointer:coarse)").matches)renderer.domElement.requestPointerLock?.()});renderer.domElement.addEventListener("mousedown",e=>{if(e.button===0){e.preventDefault();startFiring()}});
  addEventListener("mouseup",e=>{if(e.button===0)stopFiring()});
  addEventListener("blur",stopFiring);
  document.addEventListener("mousemove",e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.3,1.3)}});
- // Dedicated right-side touch-look zone. Keeping this separate from the buttons
- // allows a second finger to move the joystick while the first aims the camera.
- const lookArea=$("lookArea");
- if(lookArea){
-  lookArea.addEventListener("pointerdown",e=>{
-   if(e.pointerType!=="touch")return;
-   e.preventDefault();touchLook={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,startTime:performance.now()};
-   lookArea.setPointerCapture?.(e.pointerId);
-  });
-  lookArea.addEventListener("pointermove",e=>{
-   if(!touchLook||e.pointerId!==touchLook.id)return;
-   e.preventDefault();const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;
-   yaw-=dx*.0065;pitch=clamp(pitch-dy*.0065,-1.2,1.2);
-   touchLook.x=e.clientX;touchLook.y=e.clientY;
-  });
-  const endLook=e=>{if(touchLook&&(!e||e.pointerId===touchLook.id)){const t=touchLook;if(e&&nearChest&&performance.now()-t.startTime<230&&Math.hypot(e.clientX-t.startX,e.clientY-t.startY)<14)tryOpenChest();touchLook=null;}};
-  lookArea.addEventListener("pointerup",endLook);lookArea.addEventListener("pointercancel",endLook);lookArea.addEventListener("lostpointercapture",endLook);
- }
+ // Mobile camera look: listen at document level so HUD/canvas stacking cannot swallow the swipe.
+ // Track the look pointer separately from the left joystick and action buttons.
+ let lookPointerId=null;
+ const isControlTarget=t=>!!(t&&t.closest&&t.closest("#mobile,#abilityPanel,#lobby,#menu,#settingsPanel,button,input"));
+ document.addEventListener("pointerdown",e=>{
+  if(!matchMedia("(pointer:coarse)").matches||e.pointerType!=="touch"||!playing)return;
+  if(e.clientX<=innerWidth*.38||isControlTarget(e.target))return;
+  lookPointerId=e.pointerId;touchLook={x:e.clientX,y:e.clientY};
+  try{e.target.setPointerCapture?.(e.pointerId)}catch(_){ }
+  e.preventDefault();
+ },{capture:true});
+ document.addEventListener("pointermove",e=>{
+  if(lookPointerId!==e.pointerId||e.pointerType!=="touch"||!touchLook)return;
+  const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;
+  yaw-=dx*.006;pitch=clamp(pitch-dy*.006,-1.2,1.2);
+  touchLook={x:e.clientX,y:e.clientY};e.preventDefault();
+ },{capture:true});
+ const endLook=e=>{if(lookPointerId===e.pointerId){lookPointerId=null;touchLook=null}};
+ document.addEventListener("pointerup",endLook,{capture:true});
+ document.addEventListener("pointercancel",endLook,{capture:true});
  animate();
 }
 function makeCapsule(radius,length,mat){
@@ -232,35 +212,16 @@ function makeCapsule(radius,length,mat){
  return group;
 }
 function makeEnemy(){
- // Tung Tung Tung Sahur-inspired wooden log mascot, based on the user's reference image.
- enemy=new THREE.Group();
- const wood=material(0xb96b27,.72),woodLight=material(0xd18a3d,.68),woodDark=material(0x75401f,.82),white=material(0xfff5e8,.28),iris=material(0x8b3e18,.3),pupil=material(0x160d09,.18),mustache=material(0x4a2415,.9);
- const torso=new THREE.Mesh(new THREE.CylinderGeometry(.34,.39,1.08,18),wood);torso.position.y=1.05;torso.castShadow=true;torso.receiveShadow=true;enemy.add(torso);
- const head=new THREE.Mesh(new THREE.CylinderGeometry(.31,.34,.68,20),woodLight);head.position.set(0,1.88,0);head.castShadow=true;enemy.add(head);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(.31,20,12,0,Math.PI*2,0,Math.PI/2),woodLight);crown.position.y=2.22;enemy.add(crown);
- for(let x of [-.19,.19]){const grain=new THREE.Mesh(new THREE.BoxGeometry(.025,.72,.012),woodDark);grain.position.set(x,1.12,-.365);grain.rotation.z=x*.35;enemy.add(grain);}
- for(const x of [-.125,.125]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),white);eye.scale.set(1,.98,.55);eye.position.set(x,1.98,-.292);enemy.add(eye);
-  const irisMesh=new THREE.Mesh(new THREE.SphereGeometry(.061,14,10),iris);irisMesh.scale.z=.55;irisMesh.position.set(x,1.975,-.35);enemy.add(irisMesh);
-  const pupilMesh=new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),pupil);pupilMesh.scale.z=.5;pupilMesh.position.set(x,1.975,-.378);enemy.add(pupilMesh);
-  const glint=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),white);glint.position.set(x-.018,2.005,-.388);enemy.add(glint);
-  const brow=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,.035),woodDark);brow.position.set(x,2.105,-.315);brow.rotation.z=x>0?-.12:.12;enemy.add(brow);
- }
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),wood);nose.position.set(0,1.86,-.34);enemy.add(nose);
- for(const side of [-1,1]){const lobe=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),mustache);lobe.scale.set(1,.48,.42);lobe.position.set(side*.085,1.81,-.355);lobe.rotation.z=side*.18;enemy.add(lobe);}
- const smile=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,16,Math.PI),woodDark);smile.position.set(0,1.765,-.374);smile.rotation.z=Math.PI;enemy.add(smile);
- for(const side of [-1,1]){
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.62,12),woodLight);arm.position.set(side*.43,1.18,-.015);arm.rotation.z=side*.42;enemy.add(arm);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),wood);hand.position.set(side*.49,.91,-.12);enemy.add(hand);
-  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.62,12),wood);leg.position.set(side*.19,.38,.015);leg.rotation.z=side*.10;enemy.add(leg);
-  const foot=new THREE.Mesh(new THREE.SphereGeometry(.14,12,8),woodLight);foot.scale.set(1.35,.55,1.8);foot.position.set(side*.2,.095,-.09);enemy.add(foot);
- }
- const club=new THREE.Group();
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,1.12,12),woodDark);shaft.position.y=.56;club.add(shaft);
- const clubHead=new THREE.Mesh(new THREE.CylinderGeometry(.12,.075,.34,12),woodLight);clubHead.position.y=1.19;club.add(clubHead);
- const band=new THREE.Mesh(new THREE.TorusGeometry(.083,.018,6,12),wood);band.position.y=.29;club.add(band);
- club.position.set(-.42,.63,-.42);club.rotation.z=-.48;club.rotation.x=-.18;enemy.add(club);
- scene.add(enemy);
+ enemy=new THREE.Group();const suit=material(0x344b48,.82),vest=material(0x202d32,.72),armor=material(0x252d34,.62),skin=material(0xb88769,.82),visor=material(0x17252d,.22,.45),strap=material(0x8b714b,.85);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.68,.82,.38),suit);torso.position.y=1.2;torso.castShadow=true;enemy.add(torso);
+ const chest=new THREE.Mesh(new THREE.BoxGeometry(.72,.53,.43),vest);chest.position.set(0,1.28,-.015);enemy.add(chest);
+ for(let x of [-.23,.23]){const pouch=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.12),strap);pouch.position.set(x,1.2,-.245);enemy.add(pouch);}
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.235,20,16),skin);head.position.y=1.83;enemy.add(head);
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.29,20,12,0,Math.PI*2,0,Math.PI/2),armor);helmet.position.y=1.94;enemy.add(helmet);
+ const shield=new THREE.Mesh(new THREE.BoxGeometry(.31,.09,.045),visor);shield.position.set(0,1.83,-.215);enemy.add(shield);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.43,.58,.2),armor);pack.position.set(0,1.3,.28);enemy.add(pack);
+ for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.62,12),suit);arm.position.set(side*.43,1.18,-.015);arm.rotation.z=side*.18;enemy.add(arm);const glove=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),armor);glove.position.set(side*.47,.9,-.08);enemy.add(glove);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.68,12),armor);leg.position.set(side*.19,.43,.015);enemy.add(leg);const boot=new THREE.Mesh(new THREE.BoxGeometry(.25,.15,.38),armor);boot.position.set(side*.19,.12,-.07);enemy.add(boot);}
+ const rifle=new THREE.Group(),gm=material(0x171e23,.35,.65),metal=material(0x59656b,.28,.8);const rb=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.68),gm);rifle.add(rb);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.45,10),metal);barrel.rotation.x=Math.PI/2;barrel.position.z=-.52;rifle.add(barrel);const mag=new THREE.Mesh(new THREE.BoxGeometry(.1,.25,.15),gm);mag.position.set(0,-.17,-.05);rifle.add(mag);rifle.position.set(.45,1.28,-.35);enemy.add(rifle);scene.add(enemy);
 }
 function makeGun(){
  gun=new THREE.Group();const black=material(0x171d22,.32,.72),steel=material(0x65727a,.27,.85),poly=material(0x343c3d,.78),rubber=material(0x111719,.95),glass=new THREE.MeshStandardMaterial({color:0x244f5a,metalness:.7,roughness:.12});
@@ -288,7 +249,6 @@ function makeKnife(){
 }
 function setWeapon(kind){
  if(!playing||over)return;
- if(forcedKnife&&kind!=="knife"){toast("KNIFE LOCKED BY OPPONENT");return;}
  const wasFiring=fireHoldTimer!==null;stopFiring();activeWeapon=kind==="knife"?"knife":"rifle";if(wasFiring)startFiring();
  if(gun)gun.visible=activeWeapon==="rifle";
  if(knife)knife.visible=activeWeapon==="knife";
@@ -307,7 +267,7 @@ function jump(){if(grounded&&playing&&!over&&!crouched){vy=7.2;grounded=false}}
 function toggleCrouch(){
  if(!playing||over)return;
  crouched=!crouched;
- const b=$("crouchM");if(b){b.classList.toggle("active",crouched);b.innerHTML=crouched?"<span aria-hidden=\"true\">⌃</span>":"<span aria-hidden=\"true\">⌄</span>";b.setAttribute("aria-label",crouched?"Stand":"Crouch");}
+ const b=$("crouchM");if(b){b.classList.toggle("active",crouched);b.textContent=crouched?"STAND":"CROUCH";}
 }
 function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;setTimeout(()=>{let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateAmmo()},1200)}
 function updateAmmo(){$("am").textContent=ammo;$("res").textContent=reserve}
@@ -375,12 +335,11 @@ function shoot(){
  if(activeWeapon==="knife"){knifeAttack();return;}
  if(!playing||over||reloading||!foe)return;
  if(!ammo){reload();return}
- ammo--;updateAmmo();applyRifleRecoil();
- const shotYaw=yaw+recoilYaw,shotPitch=clamp(pitch+recoilPitch,-1.3,1.3);
- socket.emit("shoot",{x:pos.x,z:pos.z,yaw:shotYaw,pitch:shotPitch});
+ ammo--;updateAmmo();socket.emit("move",{x:pos.x,z:pos.z,yaw:yaw+recoilYaw,pitch:clamp(pitch+recoilPitch,-1.3,1.3)});socket.emit("shoot");
+ applyRifleRecoil();
  muzzle.visible=true;muzzle.scale.setScalar(1.1+Math.random()*.8);muzzle.material.color.setHex(Math.random()>.5?0xffd27a:0xfff0b0);
  setTimeout(()=>{if(muzzle)muzzle.visible=false},105);
- const d=new THREE.Vector3(-Math.sin(shotYaw)*Math.cos(shotPitch),Math.sin(shotPitch),-Math.cos(shotYaw)*Math.cos(shotPitch));
+ const shotYaw=yaw+recoilYaw,shotPitch=clamp(pitch+recoilPitch,-1.3,1.3);const d=new THREE.Vector3(-Math.sin(shotYaw)*Math.cos(shotPitch),Math.sin(shotPitch),-Math.cos(shotYaw)*Math.cos(shotPitch));
  const o=new THREE.Vector3();camera.getWorldPosition(o);bulletTracer(o,d,34,0xffa64d);bulletImpact(o,d);
 }
 function health(id,h){if(id===me){$("hpv").textContent=h;$("hp").style.width=(h/maxHp*100)+"%"}else{$("ehpv").textContent=h;$("ehp").style.width=(h/(remote.maxHp||200)*100)+"%";remote.hp=h}}
@@ -431,7 +390,7 @@ function animate(){requestAnimationFrame(animate);if(!renderer)return;let dt=Mat
  recoil=Math.max(0,recoil-dt*2.8);recoilPitch=Math.max(0,recoilPitch-dt*(crouched?1.05:.72));recoilYaw=THREE.MathUtils.damp(recoilYaw,0,crouched?5.8:3.8,dt);if(performance.now()-lastRifleShot>700)recoilShot=0;updateBlood(dt);
  if(gun){gun.rotation.x=THREE.MathUtils.damp(gun.rotation.x,recoil*.12,18,dt);gun.position.y=gunBaseY+Math.sin(walkTime)*Math.min(.018,velocity.length()*.002);gun.position.z=gunBaseZ+recoil*.045;}
  if(knife){if(knife.userData.swinging){knifeSwing=Math.min(1,knifeSwing+dt*5.2);knife.rotation.z=-Math.sin(knifeSwing*Math.PI)*1.05;knife.rotation.x=-.12-Math.sin(knifeSwing*Math.PI)*.9;if(knifeSwing>=1){knife.userData.swinging=false;knife.rotation.set(-.12,-.12,-.12);}}knife.position.y=-.34+Math.sin(walkTime)*Math.min(.012,velocity.length()*.0015);}
- camera.position.set(pos.x,eyeHeight,pos.z);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=clamp(pitch,-1.3,1.3);const cross=$("cross");if(cross){const recoilX=-Math.tan(recoilYaw)*innerWidth*.5;const recoilY=-Math.tan(recoilPitch)*innerHeight*.5;cross.style.transform=`translate(-50%,-50%) translate(${recoilX.toFixed(1)}px,${recoilY.toFixed(1)}px)`;cross.style.scale=String(1+Math.min(.45,recoil*.16));}if(enemy&&enemy.visible){enemy.position.x=THREE.MathUtils.damp(enemy.position.x,remoteTarget.x,14,dt);enemy.position.z=THREE.MathUtils.damp(enemy.position.z,remoteTarget.z,14,dt);enemy.rotation.y=THREE.MathUtils.damp(enemy.rotation.y,remoteTarget.yaw,14,dt)}updateChestProximity();renderer.render(scene,camera)}
+ camera.position.set(pos.x,eyeHeight,pos.z);camera.rotation.order="YXZ";camera.rotation.y=yaw+recoilYaw;camera.rotation.x=clamp(pitch+recoilPitch,-1.3,1.3);if(enemy&&enemy.visible){enemy.position.x=THREE.MathUtils.damp(enemy.position.x,remoteTarget.x,14,dt);enemy.position.z=THREE.MathUtils.damp(enemy.position.z,remoteTarget.z,14,dt);enemy.rotation.y=THREE.MathUtils.damp(enemy.rotation.y,remoteTarget.yaw,14,dt)}renderer.render(scene,camera)}
 function overlapsSolid(x,z,feet){
  const r=.38,head=feet+1.8;
  return solidBoxes.find(b=>x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ&&head>b.bottom+.02&&feet<b.top-.04);
@@ -460,148 +419,37 @@ function move(dt){
  const now=performance.now();if(now-lastMove>40){socket.emit("move",{x:pos.x,z:pos.z,yaw:yaw+recoilYaw,pitch:clamp(pitch+recoilPitch,-1.3,1.3)});lastMove=now;}
 }
 function showAbilityChoices(d){
- playing=false;over=false;selectedAbility=null;
- $("lobby").classList.add("hide");$("menu").classList.add("hide");
- $("debuffPanel").classList.add("hide");
- const panel=$("abilityPanel"),choices=$("abilityChoices");choices.innerHTML="";
+ playing=false;over=false;selectedAbility=null;const panel=$("abilityPanel"),choices=$("abilityChoices");choices.innerHTML="";
  $("abilityRound").textContent="ROUND "+d.round;
  const visuals={vitality:{icon:"✚",type:"SURVIVAL",boost:"+30 HP",detail:"Raise your maximum health to 230 for this round.",tone:"mint"},power:{icon:"⌁",type:"WEAPON",boost:"+10 DMG",detail:"Add 10 damage to every bullet that hits.",tone:"amber"},swift:{icon:"➤",type:"MOBILITY",boost:"+15%",detail:"Move 15% faster to outmaneuver your rival.",tone:"blue"},magazine:{icon:"▤",type:"SUPPORT",boost:"+10 AMMO",detail:"Start this round with 10 extra reserve bullets.",tone:"violet"},rapidfire:{icon:"»",type:"WEAPON",boost:"+35% FIRE RATE",detail:"Shoot faster while holding FIRE. More bullets per second this round.",tone:"amber"}};
- d.choices.forEach((a,i)=>{const v=visuals[a.id]||{icon:"✦",type:"TACTICAL",boost:"UPGRADE",detail:a.description,tone:"mint"};const b=document.createElement("button");b.className="abilityCard tone-"+v.tone;b.innerHTML=`<span class="abilityIndex">0${i+1} / ROUND UPGRADE</span><span class="abilityArt" aria-hidden="true">${v.icon}</span><span class="abilityType">${v.type}</span><strong>${a.name}</strong><span class="abilityBoost">${v.boost}</span><span class="abilityDescription">${v.detail}</span><span class="abilitySelect">SELECT ABILITY</span>`;b.onclick=()=>{if(selectedAbility)return;selectedAbility=a.id;choices.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("chosen");b.querySelector(".abilitySelect").textContent="SELECTED ✓";$("abilityStatus").textContent="Ability sent. Waiting for opponent...";socket.emit("chooseAbility",{ability:a.id},result=>{if(!result?.ok){$("abilityStatus").textContent=result?.message||"Could not submit ability. Please try again.";choices.querySelectorAll("button").forEach(x=>x.disabled=false);selectedAbility=null;b.classList.remove("chosen");b.querySelector(".abilitySelect").textContent="SELECT ABILITY";}});};choices.appendChild(b);});
+ d.choices.forEach((a,i)=>{const v=visuals[a.id]||{icon:"✦",type:"TACTICAL",boost:"UPGRADE",detail:a.description,tone:"mint"};const b=document.createElement("button");b.className="abilityCard tone-"+v.tone;b.innerHTML=`<span class="abilityIndex">0${i+1} / ROUND UPGRADE</span><span class="abilityArt" aria-hidden="true">${v.icon}</span><span class="abilityType">${v.type}</span><strong>${a.name}</strong><span class="abilityBoost">${v.boost}</span><span class="abilityDescription">${v.detail}</span><span class="abilitySelect">SELECT ABILITY</span>`;b.onclick=()=>{if(selectedAbility)return;selectedAbility=a.id;choices.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("chosen");b.querySelector(".abilitySelect").textContent="SELECTED ✓";$("abilityStatus").textContent="Loadout locked. Waiting for opponent...";socket.emit("chooseAbility",{ability:a.id});};choices.appendChild(b);});
  panel.classList.remove("hide");
 }
-function showDebuffChoices(d){
- if(!d||!Array.isArray(d.choices)||!$("debuffPanel")||!$("debuffChoices"))return;
- playing=false;over=false;$("lobby").classList.add("hide");$("menu").classList.add("hide");$("abilityPanel").classList.add("hide");const panel=$("debuffPanel"),choices=$("debuffChoices");choices.innerHTML="";
- $("debuffRound").textContent="ROUND "+d.round;$("debuffStatus").textContent="Choose one debuff for your opponent.";
- const visuals={knifeonly:{icon:"⚔",type:"WEAPON RESTRICTION",boost:"KNIFE ONLY",detail:"Your opponent cannot use their rifle for this entire round.",tone:"amber"},heavy:{icon:"⛓",type:"MOBILITY",boost:"−20% SPEED",detail:"Your opponent moves 20% slower for this round.",tone:"blue"},ammotax:{icon:"▤",type:"AMMO",boost:"−15 AMMO",detail:"Your opponent starts with 15 fewer reserve bullets.",tone:"violet"}};
- d.choices.forEach((a,i)=>{const v=visuals[a.id],b=document.createElement("button");b.className="abilityCard tone-"+v.tone;b.innerHTML=`<span class="abilityIndex">0${i+1} / ENEMY DEBUFF</span><span class="abilityArt" aria-hidden="true">${v.icon}</span><span class="abilityType">${v.type}</span><strong>${a.name}</strong><span class="abilityBoost">${v.boost}</span><span class="abilityDescription">${v.detail}</span><span class="abilitySelect">SELECT DEBUFF</span>`;b.onclick=()=>{if(b.disabled)return;choices.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("chosen");b.querySelector(".abilitySelect").textContent="SELECTED ✓";$("debuffStatus").textContent="Debuff locked. Waiting for opponent...";socket.emit("chooseDebuff",{debuff:a.id},result=>{if(!result?.ok){$("debuffStatus").textContent=result?.message||"Could not submit debuff. Please try again.";choices.querySelectorAll("button").forEach(x=>x.disabled=false);b.classList.remove("chosen");b.querySelector(".abilitySelect").textContent="SELECT DEBUFF";}});};choices.appendChild(b);});
- $("abilityPanel").classList.add("hide");panel.classList.remove("hide");
-}
-function clearPirateChests(){
- for(const c of chestMeshes){scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
- chestMeshes=[];nearChest=null;$("chestPrompt").classList.add("hide");$("openChestM").classList.add("hide");
-}
-function buildPirateChests(list=[]){
- clearPirateChests();
- const woodChest=material(0x563018,.82),woodPanel=material(0x754522,.78),darkWood=material(0x2b190e,.9),gold=material(0xe0b64f,.3,.72),goldDark=material(0x9c6b22,.38,.68);
- for(const data of list){
-  const group=new THREE.Group();group.position.set(data.x,0,data.z);
-  // Solid lower chest body.
-  const body=new THREE.Mesh(new THREE.BoxGeometry(1.18,.68,.82),woodChest);
-  body.position.y=.48;body.castShadow=true;body.receiveShadow=true;group.add(body);
-  // Raised front and side wooden panels give the chest real thickness and depth.
-  for(const x of [-.38,-.13,.13,.38]){
-   const plank=new THREE.Mesh(new THREE.BoxGeometry(.22,.54,.035),woodPanel);
-   plank.position.set(x,.49,.428);plank.castShadow=true;group.add(plank);
-  }
-  for(const side of [-1,1]){
-   for(const z of [-.22,0,.22]){
-    const plank=new THREE.Mesh(new THREE.BoxGeometry(.035,.52,.2),woodPanel);
-    plank.position.set(side*.598,.49,z);plank.castShadow=true;group.add(plank);
-   }
-  }
-  // Curved lid: half-cylinder with solid end caps, oriented across chest width.
-  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,1.2,16,1,false,0,Math.PI),woodPanel);
-  lid.rotation.z=Math.PI/2;lid.rotation.x=Math.PI;lid.position.set(0,.84,0);lid.castShadow=true;lid.receiveShadow=true;group.add(lid);
-  const endA=new THREE.Mesh(new THREE.CircleGeometry(.43,16,0,Math.PI),woodChest);
-  endA.position.set(-.605,.84,0);endA.rotation.y=-Math.PI/2;endA.castShadow=true;group.add(endA);
-  const endB=endA.clone();endB.position.x=.605;endB.rotation.y=Math.PI/2;group.add(endB);
-  // Gold cross-bands wrap over the front, lid and rear.
-  for(const x of [-.43,.43]){
-   const band=new THREE.Mesh(new THREE.BoxGeometry(.105,.94,.91),gold);
-   band.position.set(x,.73,0);band.castShadow=true;group.add(band);
-   const lidBand=new THREE.Mesh(new THREE.BoxGeometry(.105,.14,1.0),gold);
-   lidBand.position.set(x,1.20,0);group.add(lidBand);
-   for(const z of [-.46,.46]){
-    const rivet=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),goldDark);
-    rivet.position.set(x,.56,z);group.add(rivet);
-   }
-  }
-  const frontRim=new THREE.Mesh(new THREE.BoxGeometry(1.22,.09,.07),gold);frontRim.position.set(0,.82,.44);group.add(frontRim);
-  const lockPlate=new THREE.Mesh(new THREE.BoxGeometry(.24,.28,.065),gold);lockPlate.position.set(0,.65,.48);group.add(lockPlate);
-  const keyhole=new THREE.Mesh(new THREE.CircleGeometry(.045,12),darkWood);keyhole.position.set(0,.67,.518);group.add(keyhole);
-  for(const x of [-.42,.42]){
-   const hinge=new THREE.Mesh(new THREE.BoxGeometry(.14,.16,.07),goldDark);hinge.position.set(x,1.05,-.39);group.add(hinge);
-  }
-  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.82,24),new THREE.MeshBasicMaterial({color:0x21160e,transparent:true,opacity:.26}));
-  shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;group.add(shadow);
-  scene.add(group);chestMeshes.push({id:data.id,x:data.x,z:data.z,group,opened:false});
- }
-}
-function tryOpenChest(){
- if(!playing||!nearChest)return;
- socket.emit("openChest",{id:nearChest.id});
- $("chestPrompt").textContent="OPENING CHEST...";
- $("openChestM").disabled=true;
-}
-function updateChestProximity(){
- if(!playing||!chestMeshes.length){nearChest=null;$("chestPrompt").classList.add("hide");$("openChestM").classList.add("hide");return;}
- let nearest=null,dist=999;
- for(const c of chestMeshes){if(c.opened)continue;const d=Math.hypot(pos.x-c.x,pos.z-c.z);if(d<dist){dist=d;nearest=c;}}
- nearChest=dist<=2.6?nearest:null;
- const show=!!nearChest;
- $("chestPrompt").classList.toggle("hide",!show);
- $("chestPrompt").textContent=show?(matchMedia("(pointer:coarse)").matches?"TAP TO OPEN PIRATE CHEST":"PRESS E TO OPEN PIRATE CHEST"):"";
- $("openChestM").classList.toggle("hide",!show);if(!show)$("openChestM").disabled=false;
-}
-function startScoreTimer(){
- if(roundTimerInterval)clearInterval(roundTimerInterval);
- roundTimer=180;
- const paint=()=>{const m=Math.floor(roundTimer/60),s=roundTimer%60;$("matchTimer").textContent=m+":"+String(s).padStart(2,"0");};
- paint();roundTimerInterval=setInterval(()=>{if(!playing||over)return;roundTimer=Math.max(0,roundTimer-1);paint();},1000);
-}
 function roundStart(d){
- // The Three.js scene must exist before any world objects (including chests) are added.
- // Previously buildPirateChests() ran first and called scene.add() while scene was null,
- // crashing the first round and leaving the browser on a blank screen.
- try{if(!renderer)build();}catch(err){console.error("ARENA scene startup failed:",err);$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Game graphics could not start. Enable WebGL / hardware acceleration and reload.";return;}
- buildPirateChests(d.chests||[]);startScoreTimer();$("abilityPanel").classList.add("hide");$("debuffPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");playing=true;over=false;crouched=false;if($("crouchM")){$("crouchM").classList.remove("active");$("crouchM").innerHTML="<span aria-hidden=\"true\">⌄</span>";$("crouchM").setAttribute("aria-label","Crouch");}
+ $("abilityPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");if(!renderer)build();playing=true;over=false;crouched=false;$("crouchM").classList.remove("active");$("crouchM").textContent="CROUCH";
  let a=d.players.find(p=>p.id===me),b=d.players.find(p=>p.id!==me);
- if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;forcedKnife=a.debuff==="knifeonly";health(me,maxHp);}
+ if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;health(me,maxHp);}
  if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
- $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=Math.max(0,120+(a?.extraAmmo||0));activeWeapon=forcedKnife?"knife":"rifle";if(gun)gun.visible=!forcedKnife;if(knife)knife.visible=forcedKnife;$("am").parentElement.querySelector("small").textContent=forcedKnife?"TACTICAL KNIFE":"ASSAULT RIFLE";updateAmmo();toast(forcedKnife?"DEBUFF: KNIFE ONLY!":"ROUND "+d.round+" — FIGHT!");
+ $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=120+(a?.extraAmmo||0);activeWeapon="rifle";if(gun)gun.visible=true;if(knife)knife.visible=false;$("am").parentElement.querySelector("small").textContent="ASSAULT RIFLE";updateAmmo();toast("ROUND "+d.round+" — FIGHT!");
 }
-function requestMobileImmersion(){
+function updateAppViewport(){const h=window.visualViewport?.height||window.innerHeight;document.documentElement.style.setProperty("--app-height",`${Math.round(h)}px`);}
+updateAppViewport();window.addEventListener("resize",updateAppViewport);window.visualViewport?.addEventListener("resize",updateAppViewport);
+async function requestMobileLandscape(){
  if(!matchMedia("(pointer:coarse)").matches)return;
- const root=document.documentElement;
- if(!document.fullscreenElement&&root.requestFullscreen){root.requestFullscreen().then(()=>{try{screen.orientation?.lock?.("landscape").catch(()=>{});}catch(_){}}).catch(()=>{});}
+ // Browsers that support orientation locking generally require a user gesture and fullscreen.
+ try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:"hide"});}catch(e){}
+ try{await screen.orientation?.lock?.("landscape");}catch(e){}
 }
-$("create").onclick=()=>{requestMobileImmersion();socket.emit("createRoom",{},r=>r.ok?enter(r):$("status").textContent=r.message);};
-$("join").onclick=()=>{requestMobileImmersion();socket.emit("joinRoom",$("code").value,r=>r.ok?enter(r):$("status").textContent=r.message);};
+$("create").onclick=()=>{requestMobileLandscape();socket.emit("createRoom",{},r=>r.ok?enter(r):$("status").textContent=r.message)};
+$("join").onclick=()=>{requestMobileLandscape();socket.emit("joinRoom",$("code").value,r=>r.ok?enter(r):$("status").textContent=r.message)};
 socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b)}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
-socket.on("abilityDraft",showAbilityChoices);socket.on("abilityProgress",d=>{if($("abilityPanel")&&!$("abilityPanel").classList.contains("hide")&&selectedAbility){$("abilityStatus").textContent=d.picked===d.total?"Both abilities locked. Loading debuffs...":"Ability locked ("+d.picked+"/"+d.total+"). Waiting for opponent...";}});socket.on("debuffDraft",showDebuffChoices);socket.on("debuffProgress",d=>{if($("debuffPanel")&&!$("debuffPanel").classList.contains("hide"))$("debuffStatus").textContent=d.picked>=d.total?"Both debuffs locked. Starting round...":"Debuff locked ("+d.picked+"/"+d.total+"). Waiting for opponent...";});socket.on("roundStart",d=>{ $("menu").classList.add("hide");$("lobby").classList.add("hide");$("abilityPanel").classList.add("hide");$("debuffPanel").classList.add("hide");roundStart(d);});socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me)toast("CHEST OPENED");$("openChestM").disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
+socket.on("abilityDraft",showAbilityChoices);socket.on("roundStart",roundStart);socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
 socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){shotFeedback(true);if(d.headshot)toast("HEADSHOT! -"+d.damage)}if(d.targetId===me){damageFlash();toast("-"+d.damage+" HP")}});
 socket.on("knifeHit",d=>{if(d.attackerId===me){if(d.hit){shotFeedback(true);toast("KNIFE HIT - 55 DAMAGE")}else toast("OUT OF RANGE")}});socket.on("shotFired",d=>{if(d.shooterId===me){shotFeedback(!!d.hit);if(d.hit&&foe){const p=remoteTarget||remote;bloodBurst({x:p.x,y:1.25,z:p.z});}return;}const o=new THREE.Vector3(d.origin.x,d.origin.y,d.origin.z),v=new THREE.Vector3(d.dir.x,d.dir.y,d.dir.z);bulletTracer(o,v,34,0xff8b45);bulletImpact(o,v)});
-socket.on("roundOver",d=>{playing=false;over=true;if(roundTimerInterval){clearInterval(roundTimerInterval);roundTimerInterval=null;}$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;let won=d.winnerId===me;toast(d.matchWinner?(won?"MATCH WON!":"MATCH LOST"):(won?"ROUND WON!":"ROUND LOST"));$("state").textContent=d.matchWinner?(won?"VICTORY":"DEFEAT"):"NEXT ROUND"});
+socket.on("roundOver",d=>{playing=false;over=true;$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;let won=d.winnerId===me;toast(d.matchWinner?(won?"MATCH WON!":"MATCH LOST"):(won?"ROUND WON!":"ROUND LOST"));$("state").textContent=d.matchWinner?(won?"VICTORY":"DEFEAT"):"NEXT ROUND"});
 socket.on("opponentLeft",()=>{playing=false;over=true;if(enemy)enemy.visible=false;foe="";$("state").textContent="OPPONENT LEFT";toast("Opponent disconnected")});
 const fireButton=$("fire");
 fireButton.addEventListener("pointerdown",e=>{e.preventDefault();fireButton.setPointerCapture?.(e.pointerId);startFiring()});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])fireButton.addEventListener(ev,stopFiring);
-addEventListener("pointerup",stopFiring);addEventListener("pointercancel",stopFiring);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});if($("crouchM"))$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});$("reloadM").addEventListener("pointerdown",e=>{e.preventDefault();reload()});$("openChestM").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();tryOpenChest()});$("chestPrompt").addEventListener("pointerdown",e=>{if(e.pointerType==="touch"){e.preventDefault();tryOpenChest()}});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});const sprintButton=$("sprintM");sprintButton.addEventListener("pointerdown",e=>{e.preventDefault();keys.ShiftLeft=true;sprintButton.classList.add("active")});for(const ev of ["pointerup","pointercancel","lostpointercapture"])sprintButton.addEventListener(ev,()=>{keys.ShiftLeft=false;sprintButton.classList.remove("active")});
-
-
-// V5.19 mobile control customization: drag controls, resize, persist layout.
-const controlSettings={arranging:false,scale:Number(localStorage.getItem("arenaControlScale")||1)};
-const controlEls=["stick","fire","jump","reloadM","sprintM","crouchM","knifeM","openChestM"];
-function applyControlPrefs(){
- document.documentElement.style.setProperty("--mobile-control-scale",String(controlSettings.scale));
- for(const id of controlEls){const el=$(id);if(!el)continue;const saved=localStorage.getItem("arenaPos_"+id);if(saved){try{const p=JSON.parse(saved);el.style.position="fixed";el.style.left=p.x+"px";el.style.top=p.y+"px";el.style.right="auto";el.style.bottom="auto";}catch(_){}}}
-}
-function saveControlPos(el){const r=el.getBoundingClientRect();localStorage.setItem("arenaPos_"+el.id,JSON.stringify({x:Math.round(r.left),y:Math.round(r.top)}));}
-function setArrangeMode(on){
- controlSettings.arranging=on;document.body.classList.toggle("arrange-controls",on);
- const b=$("arrangeControls");if(b)b.textContent=on?"DONE ARRANGING":"ARRANGE BUTTONS";
-}
-applyControlPrefs();
-const settingsButton=$("mobileSettings");
-if(settingsButton){const toggleSettings=e=>{if(e){e.preventDefault();e.stopPropagation();}$("mobileSettingsPanel").classList.toggle("hide");};settingsButton.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")toggleSettings(e);});settingsButton.addEventListener("click",e=>{if(!e.pointerType)toggleSettings(e);});}
-$("closeMobileSettings")?.addEventListener("click",()=>{$("mobileSettingsPanel").classList.add("hide");setArrangeMode(false);});
-$("arrangeControls")?.addEventListener("click",()=>setArrangeMode(!controlSettings.arranging));
-$("controlSize")?.addEventListener("input",e=>{controlSettings.scale=Number(e.target.value);localStorage.setItem("arenaControlScale",String(controlSettings.scale));applyControlPrefs();});
-$("resetControls")?.addEventListener("click",()=>{for(const id of controlEls){localStorage.removeItem("arenaPos_"+id);const el=$(id);if(el){el.style.position="";el.style.left="";el.style.top="";el.style.right="";el.style.bottom="";}}localStorage.removeItem("arenaControlScale");controlSettings.scale=1;$("controlSize").value="1";applyControlPrefs();setArrangeMode(false);});
-for(const id of controlEls){const el=$(id);if(!el)continue;let drag=null;
- el.addEventListener("pointerdown",e=>{if(!controlSettings.arranging||e.pointerType!=="touch")return;e.preventDefault();e.stopImmediatePropagation();const r=el.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top};el.setPointerCapture?.(e.pointerId);},{capture:true});
- el.addEventListener("pointermove",e=>{if(!drag||!controlSettings.arranging)return;e.preventDefault();const x=clamp(e.clientX-drag.dx,0,innerWidth-el.offsetWidth),y=clamp(e.clientY-drag.dy,0,innerHeight-el.offsetHeight);el.style.position="fixed";el.style.left=x+"px";el.style.top=y+"px";el.style.right="auto";el.style.bottom="auto";});
- const finish=()=>{if(drag){saveControlPos(el);drag=null;}};el.addEventListener("pointerup",finish);el.addEventListener("pointercancel",finish);
-}
+addEventListener("pointerup",stopFiring);addEventListener("pointercancel",stopFiring);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});
 let st=$("stick"),nub=$("nub"),sid=null;st.addEventListener("pointerdown",e=>{sid=e.pointerId;st.setPointerCapture(sid);stickAt(e)});st.addEventListener("pointermove",e=>{if(e.pointerId===sid)stickAt(e)});function stickAt(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x=x/l*m;y=y/l*m}stick.set(x/m,y/m);nub.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stick.set(0,0);nub.style.transform="translate(0,0)"}st.addEventListener("pointerup",reset);st.addEventListener("pointercancel",reset);
