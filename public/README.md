@@ -1,11 +1,12 @@
-# ARENA 1v1 V5.40
+# ARENA 1v1 V5.43 — Graphics Presets
 
-## Main menu fixes
-- Fixed tab switching so Settings, Shop, Locker and Account panels become visible.
-- Settings includes a mobile control layout editor. Enable customization, open a match, drag the touch controls, then save. Positions are stored locally in that browser/device; reset restores defaults.
-- Locker lists all characters unlocked in the current browser and indicates the equipped character.
-- Shop crate buttons play a CS-style spinning character reel before revealing the reward.
-- Character drop odds remain Ballerina Cappuccina 40%, Modi 30%, Suit Boss 20%, Trump 10%.
-- Existing local browser coin and inventory storage remains local; no shared account/cloud inventory has been added.
+Settings > Graphics Quality now offers:
+- AUTO: adapts mobile render scale based on frame timing.
+- PERFORMANCE: low render scale, no shadows.
+- BALANCED: 1.0 DPR cap, no shadows.
+- HIGH: up to 1.35 DPR, realtime directional shadows (1024 map), improved texture anisotropy.
+- ULTRA: up to 1.75 DPR, realtime directional shadows (2048 map), higher texture anisotropy and exposure.
 
-Upload the contents of `arena_fps_v3` to the repository root.
+High/Ultra can heat phones, drain battery and reduce FPS. Actual PC-like visual parity depends on device GPU, screen resolution, browser and thermal limits; not guaranteed on every phone. Users can switch back to Auto or Performance if FPS drops. The renderer's antialiasing is still selected at renderer creation, so mobile presets retain the mobile-safe antialias setting.
+
+Preset is stored in local browser storage. Apply it from Settings > Graphics Quality > Apply Graphics.

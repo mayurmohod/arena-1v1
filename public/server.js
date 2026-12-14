@@ -59,7 +59,7 @@ io.on("connection",s=>{
     const damage=Math.max(5,55+(p.damageBonus||0)-(p.debuff==="bluntKnife"?20:0));t.hp=Math.max(0,t.hp-damage);
     io.to(c).emit("damage",{targetId:t.id,hp:t.hp,shooterId:s.id,damage,headshot:false,melee:true});
     io.to(c).emit("knifeHit",{attackerId:s.id,targetId:t.id,hit:true});
-    if(t.hp===0){r.wins.set(s.id,(r.wins.get(s.id)||0)+1);let matchWinner=r.wins.get(s.id)>=5;r.status=matchWinner?"matchOver":"roundOver";io.to(c).emit("roundOver",{winnerId:s.id,wins:Object.fromEntries(r.wins),matchWinner});if(!matchWinner){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.has(c)&&r.players.size===2)start(r,c)},2600);}}
+    if(t.hp===0){r.wins.set(s.id,(r.wins.get(s.id)||0)+1);let matchWinner=r.wins.get(s.id)>=5;r.status=matchWinner?"matchOver":"roundOver";io.to(c).emit("roundOver",{winnerId:s.id,wins:Object.fromEntries(r.wins),matchWinner});if(matchWinner)io.to(c).emit("gameCoinsAwarded",{amount:100});if(!matchWinner){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.has(c)&&r.players.size===2)start(r,c)},2600);}}
    }else{io.to(s.id).emit("knifeHit",{attackerId:s.id,targetId:null,hit:false});}
   });
  s.on("move",d=>{let r=rooms.get(s.data.room),p=r?.players.get(s.id);if(!p||r.status!=="playing"||!d)return;p.x=clamp(d.x,-13,13);p.z=clamp(d.z,-9,9);p.yaw=clamp(d.yaw,-1000,1000);p.pitch=clamp(d.pitch,-1.4,1.4);s.to(s.data.room).emit("playerMoved",{id:p.id,x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch});});
@@ -72,7 +72,7 @@ io.on("connection",s=>{
    if(dist!==null&&dist<65){
     const baseDamage=p.debuff==="shortRange"&&dist>35?Math.round((headshot?80:30)*.5):(headshot?80:30);const damage=Math.max(5,baseDamage+(p.damageBonus||0)-(p.debuff==="weakShots"?10:0));
     t.hp=Math.max(0,t.hp-damage);hit=true;
-    io.to(c).emit("damage",{targetId:t.id,hp:t.hp,shooterId:s.id,damage,headshot});if(t.hp===0){r.wins.set(s.id,(r.wins.get(s.id)||0)+1);let matchWinner=r.wins.get(s.id)>=5;r.status=matchWinner?"matchOver":"roundOver";io.to(c).emit("roundOver",{winnerId:s.id,wins:Object.fromEntries(r.wins),matchWinner});if(!matchWinner){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.has(c)&&r.players.size===2)start(r,c)},2600);}}}}
+    io.to(c).emit("damage",{targetId:t.id,hp:t.hp,shooterId:s.id,damage,headshot});if(t.hp===0){r.wins.set(s.id,(r.wins.get(s.id)||0)+1);let matchWinner=r.wins.get(s.id)>=5;r.status=matchWinner?"matchOver":"roundOver";io.to(c).emit("roundOver",{winnerId:s.id,wins:Object.fromEntries(r.wins),matchWinner});if(matchWinner)io.to(c).emit("gameCoinsAwarded",{amount:100});if(!matchWinner){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.has(c)&&r.players.size===2)start(r,c)},2600);}}}}
  io.to(c).emit("shotFired",{shooterId:s.id,origin:o,dir:d,hit,targetId:hit&&t?t.id:null,impact:hit&&t?{x:t.x,y:1.25,z:t.z}:null});});
  s.on("disconnect",()=>{let c=s.data.room,r=rooms.get(c);if(!r)return;r.players.delete(s.id);r.wins.delete(s.id);io.to(c).emit("opponentLeft");if(!r.players.size){clearTimeout(r.timer);rooms.delete(c)}else r.status="waiting";});
 });
