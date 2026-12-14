@@ -1,39 +1,67 @@
-# ARENA 1v1 — starter project
+# ARENA 1v1 — V3 Graphics Update
 
-A beginner-friendly prototype for a browser-based 3D third-person 1v1 shooter.
+A stylized competitive first-person shooter prototype. The visual direction takes broad inspiration from the readable, colorful tactical arenas and fast FPS presentation of Roblox RIVALS, while using original procedural geometry and no RIVALS assets.
 
-## What is included
-- Three.js 3D arena, simple player characters, third-person follow camera
-- Room creation and joining with a 4-character code
-- Real-time player position updates with Socket.IO
-- Basic health, hit, round-winner and round-reset flow
-- PC keyboard/mouse controls and a basic mobile movement joystick/fire button
+## Visual improvements in V3
+- Industrial arena with wall panels, support columns, overhead beams and lighting
+- More cover variety: cargo crates, barricades, barrels and sandbags
+- Textured floor, color grading, shadows, fog and improved lighting
+- More detailed first-person assault rifle with optic, rails, magazine, muzzle and arms
+- More detailed opponent soldier silhouette with helmet, vest, pouches, backpack, arms and boots
 
-## Run it on your computer
-1. Install Node.js (LTS) from https://nodejs.org/
-2. Extract this ZIP.
-3. Open a terminal in the extracted `arena_1v1` folder.
-4. Run:
-   ```bash
-   npm install
-   npm start
-   ```
-5. Open http://localhost:3000 in your browser.
+## Gameplay
+- First-person camera, mouse aim, WASD movement, sprint and jump
+- Room-code multiplayer with Socket.IO
+- Server-side hitscan damage: 34 per hit, 100 HP
+- Ammo and reload, health bars, hit markers, first-to-five rounds
+- Basic mobile joystick, swipe aiming and action buttons
 
-## Test with two devices
-- For a quick same-Wi-Fi test, find your computer's local IPv4 address and open `http://YOUR-IP:3000` on the second device. Allow Node.js through your computer firewall if prompted.
-- For players in different locations, deploy this Node.js app to a host that supports persistent WebSocket connections (for example Render or Railway). Share the deployed HTTPS URL; both players then use the same URL and room code.
+## Run locally
+1. Extract this ZIP.
+2. Open Command Prompt in this folder.
+3. Run `npm install`.
+4. Run `npm start`.
+5. Open `http://localhost:3000`.
 
-## Controls
-- PC: WASD move, Shift sprint, mouse click shoot.
-- Mobile: left joystick move, FIRE button shoot. Drag on the right side of the screen to adjust camera direction.
+For two local players, open a second browser window and join the room code. Keep the server terminal running.
 
-## Important prototype limitations
-This is a playable starting point, not a production-ready competitive shooter. The server currently accepts a shot against the opponent in the same room and applies damage; it does not yet validate line-of-sight, ammo, cooldowns, anti-cheat, or authoritative physics. The mobile aiming and camera feel need tuning on real devices. The visuals use procedural primitive characters and an arena rather than realistic character assets.
+## Notes
+This is still a browser prototype, not a finished RIVALS-quality game. Models are procedural low-poly geometry rather than custom rigged art assets. Next major visual step is importing optimized character, weapon and environment models, then adding animations, recoil, hit reactions, particles and sound. Competitive networking still needs authoritative movement, obstacle-aware server hit validation, lag compensation and anti-cheat before public release.
 
-## Next development steps
-1. Improve aiming and hit detection (server-authoritative raycasts and obstacles).
-2. Add proper 3D character models, animations, gun models, sound and effects.
-3. Add match countdown, score-to-win, respawn and rematch.
-4. Add mobile camera/aim controls and responsive HUD tuning.
-5. Deploy with HTTPS and persistent WebSocket support.
+
+## V3.2 gameplay update
+- Player health increased to 200 HP.
+- Body shots deal 30 damage.
+- Headshots deal 80 damage and are identified separately in damage events.
+- Jump is available with Space on PC and the JUMP button on mobile.
+
+
+## V3.3 smooth mechanics update
+- Ground movement now accelerates and decelerates instead of snapping instantly to full speed.
+- Sprint has a higher top speed.
+- Jump now changes the actual camera eye height, with gravity and landing, rather than being visually cancelled each frame.
+- Air control is reduced compared with ground control.
+- Rifle recoil now kicks and smoothly settles, with a muzzle flash.
+- Weapon bob responds to movement speed.
+- Remote opponent positions are interpolated toward their latest network updates to reduce visible snapping.
+- Desktop firing is triggered by left mouse button; mobile uses the FIRE button.
+
+This is still a prototype. Movement is client-simulated and transmitted to the server; authoritative movement, lag compensation, obstacle-aware hit validation and robust anti-cheat remain future work. Test on both desktop and mobile because input feel depends on device and frame rate.
+
+
+V5.1 controls: Press C to toggle crouch on desktop, or use the CROUCH button on mobile. Crouching lowers the camera, slows movement, and reduces rifle recoil. Rifle fire now has an original tactical-FPS-style vertical and slight horizontal recoil pattern; crouching makes it easier to control.
+
+V5.2 map update: expanded arena floor and outer play space, added flank lanes and extra cover, moved spawn points to opposite ends behind sight blockers so opponents are not visible at round start.
+
+
+V5.4 – Crosshair recoil: rifle fire now visibly pushes the crosshair upward with the existing horizontal spray pattern. The reticle gradually returns to center after firing stops. Crouching reduces the reticle kick. The weapon's recoil pattern also continues to affect shot direction.
+
+
+V5.5 – Opposite-end spawns: players now spawn at x=-24 and x=+24 on opposite ends of the expanded arena, facing inward toward the center.
+
+
+V5.6 – New symmetrical three-lane desert arena: rebuilt the playable map around opposite-end spawn zones, a central raised landmark, open mid-lane approaches, mirrored upper/lower flank routes, sandstone gatehouses, side buildings, crates, barrels, lamps and route markings. Both players still spawn at opposite ends facing inward. Existing weapons, abilities, recoil, crouch and mobile controls are retained.
+
+
+V5.7 – After ability selection, each player chooses one opponent debuff. KNIFE LOCK prevents rifle use (enforced server-side), HEAVY LEGS reduces movement speed by 20%, and AMMO TAX removes 15 reserve bullets. Both players must choose both drafts before the round begins. Movement bounds now match the expanded arena.
+\n\nV5.8 – Fullscreen gameplay: attempts browser fullscreen from the user's Create Room or Join gesture, adds an in-game FULLSCREEN / EXIT FULL toggle, and uses a fixed 100dvh viewport with mobile safe-area handling. Browser fullscreen availability depends on browser/device support; iOS browsers may restrict webpage fullscreen.\n

@@ -1,9 +1,1 @@
-{
-  "name": "arena-1v1",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Starter 3D online 1v1 third-person shooter",
-  "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" }
-}
+{"name":"arena-1v1-fps","version":"2.0.0","private":true,"scripts":{"start":"node server.js"},"dependencies":{"express":"^4.21.2","socket.io":"^4.8.1"}}
