@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ARENA 1v1</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="menu" class="panel">
+  <div class="eyebrow">ONLINE COMBAT • 2 PLAYERS</div>
+  <h1>ARENA <span>1v1</span></h1>
+  <p class="sub">Third-person tactical showdown</p>
+  <button id="create">CREATE ROOM</button>
+  <div class="joinrow"><input id="roomCode" maxlength="4" placeholder="ROOM CODE"><button id="join">JOIN</button></div>
+  <p id="status">Create a room and share its code with your opponent.</p>
+  <p class="help">PC: WASD move · Mouse aim · Click shoot · Shift sprint<br>Mobile: left joystick move · drag right side to aim · FIRE button</p>
+</div>
+<div id="hud" class="hidden">
+  <div class="topbar"><div class="tag">ARENA 1v1</div><div id="roomLabel">ROOM ----</div><div id="state">WAITING FOR PLAYER 2</div></div>
+  <div class="healthrow">
+    <div class="healthbox"><label>YOU</label><div class="bar"><div id="myHealth" class="fill"></div></div><b id="myHp">100</b></div>
+    <div class="healthbox enemy"><label>OPPONENT</label><div class="bar"><div id="enemyHealth" class="fill"></div></div><b id="enemyHp">100</b></div>
+  </div>
+  <div id="crosshair">+</div><div id="toast"></div>
+  <div id="mobileControls"><div id="stick"><div id="nub"></div></div><button id="fire">FIRE</button></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>
