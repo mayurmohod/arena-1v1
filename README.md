@@ -52,3 +52,7 @@ This is still a prototype. Movement is client-simulated and transmitted to the s
 V5.1 controls: Press C to toggle crouch on desktop, or use the CROUCH button on mobile. Crouching lowers the camera, slows movement, and reduces rifle recoil. Rifle fire now has an original tactical-FPS-style vertical and slight horizontal recoil pattern; crouching makes it easier to control.
 
 V5.2 map update: expanded arena floor and outer play space, added flank lanes and extra cover, moved spawn points to opposite ends behind sight blockers so opponents are not visible at round start.
+
+
+## V5.30 — Pirate chests restored
+Eight randomized pirate chests spawn each round. Players can open a nearby chest with E on desktop or the OPEN CHEST touch button on mobile. Each chest can be opened once, and each opening has a 1-in-10 chance to award a Pirate Token that removes one round win from the opponent (score cannot go below zero).

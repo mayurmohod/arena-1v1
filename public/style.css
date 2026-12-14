@@ -226,3 +226,65 @@ canvas{touch-action:none;-webkit-user-select:none;user-select:none}
   #stick{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.62)}
   #nub{background:rgba(255,255,255,.48)}
 }
+
+
+/* V5.28: match the user's marked mobile control positions. */
+@media (pointer:coarse){
+  #mobile{
+    position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important;
+    display:block!important; left:0!important; right:0!important; bottom:0!important;
+    pointer-events:none!important; z-index:30!important;
+  }
+  #mobile #stick{
+    position:absolute!important; left:3.0vw!important; bottom:7vh!important;
+    width:clamp(88px,12vw,112px)!important; height:clamp(88px,12vw,112px)!important;
+    pointer-events:auto!important;
+  }
+  #mobile>div:last-child{display:contents!important}
+  #mobile>div:last-child button{
+    position:absolute!important; width:clamp(52px,6.4vw,62px)!important;
+    height:clamp(52px,6.4vw,62px)!important; min-width:0!important; min-height:0!important;
+    margin:0!important; padding:3px!important; border-radius:50%!important;
+    pointer-events:auto!important; touch-action:none!important;
+  }
+  /* Keep FIRE in its existing inner-right position. */
+  #mobile #fire{
+    right:14vw!important; top:49%!important; left:auto!important; bottom:auto!important;
+    width:clamp(62px,7.2vw,72px)!important; height:clamp(62px,7.2vw,72px)!important;
+    min-width:0!important; min-height:0!important;
+  }
+  /* These three centers line up with the user's black guide circles. */
+  #mobile #jump{right:2.5vw!important; top:61%!important; left:auto!important; bottom:auto!important}
+  #mobile #knifeM{right:2.5vw!important; top:75%!important; left:auto!important; bottom:auto!important}
+  #mobile #crouchM{right:2.5vw!important; top:89%!important; left:auto!important; bottom:auto!important}
+}
+
+/* V5.29 HUD: room code removed; top-edge health and split-color scoreboard */
+@media (pointer:coarse), (max-width:700px){
+  #hud>header{height:0;padding:0;background:none;overflow:visible}
+  #hud>header>b,#hud #room{display:none!important}
+  #hud #round{position:absolute;right:10px;top:39px;font-size:8px;letter-spacing:1px;opacity:.85}
+  #hud .health{position:absolute;top:3px;left:0;right:0;padding:0 8px!important;margin:0;display:flex;justify-content:space-between;gap:18vw;pointer-events:none}
+  #hud .health>div{width:39vw!important;max-width:none;display:flex;flex-direction:column;gap:2px}
+  #hud .health>div:last-child{text-align:right}
+  #hud .health .bar{order:0;height:7px;margin:0;border:1px solid #ffffff55;background:#111a25aa;box-shadow:0 1px 4px #0009}
+  #hud .health .bar i{border-radius:8px}
+  #hud .health .healthName{order:1;font-size:9px;font-weight:800;letter-spacing:1px;text-shadow:0 1px 3px #000}
+  #hud .health>div>b{order:2;font-size:10px;line-height:11px;text-shadow:0 1px 3px #000}
+  #hud .score{position:absolute;top:0!important;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:0;height:31px;z-index:8;font-size:8px;line-height:1;overflow:hidden;border:1px solid #ffffff55;border-radius:0 0 7px 7px;box-shadow:0 2px 7px #0009;text-shadow:0 1px 2px #000}
+  #hud .score>span{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 7px;font-weight:800;white-space:nowrap}
+  #hud .score .scoreYou{background:linear-gradient(180deg,#247fe0ee,#1050a9ee);color:#fff}
+  #hud .score #state{background:linear-gradient(180deg,#172c43ee,#0a1728ee);color:#dcecff;min-width:42px;font-size:7px}
+  #hud .score .scoreEnemy{background:linear-gradient(180deg,#e64b58ee,#a91d31ee);color:#fff}
+  #hud .score b{font-size:16px;margin:0}
+}
+@media (pointer:coarse) and (max-width:420px){
+  #hud .health{gap:19vw}
+  #hud .health>div{width:38vw!important}
+  #hud .score{height:29px}
+}
+
+/* V5.30 pirate chest interaction */
+#chestPrompt{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);padding:10px 14px;border:1px solid #d9a441;border-radius:7px;background:#160f0ddd;color:#ffe3a0;font-size:12px;font-weight:800;letter-spacing:1px;text-align:center;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:8;pointer-events:none}
+#mobile #openChestM{background:rgba(196,139,52,.9);color:#fff5df;border:1px solid #ffe0a0;font-weight:900}
+@media(pointer:coarse){#chestPrompt{top:55%;font-size:10px;padding:8px 10px}#mobile #openChestM{right:14vw!important;top:65%!important;left:auto!important;bottom:auto!important;width:clamp(58px,7vw,68px)!important;height:clamp(58px,7vw,68px)!important}}

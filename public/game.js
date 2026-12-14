@@ -1,6 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const socket=io(),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let bloodParticles=[],solidBoxes=[],shootableMeshes=[];let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null;
+const mobilePerformance=matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);let mobileScale=1,mobileRenderSamples=0,mobileRenderCost=0,mobileQualityCheck=0;
+let bloodParticles=[],solidBoxes=[],shootableMeshes=[],chestMeshes=[],nearChest=null;let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null;
 function material(c,r=.8,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
 function addBox(x,y,z,sx,sy,sz,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);shootableMeshes.push(o);if(y-sy/2<2.2&&y+sy/2>.05)solidBoxes.push({minX:x-sx/2,maxX:x+sx/2,minZ:z-sz/2,maxZ:z+sz/2,bottom:y-sy/2,top:y+sy/2});}
 function canvasTexture(base,accent,rx=1,ry=1){
@@ -73,9 +74,9 @@ function addCylinder(x,y,z,rt,rb,h,mat,seg=12){const o=new THREE.Mesh(new THREE.
 function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0xc9b99b);scene.fog=new THREE.Fog(0xc9b99b,78,175);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,260);
- renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance,powerPreference:mobilePerformance?"low-power":"high-performance"});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,1.0):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene.add(new THREE.HemisphereLight(0xffe8cf,0x55505a,1.25));
- const sun=new THREE.DirectionalLight(0xffdfb5,3.0);sun.position.set(-13,24,11);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffdfb5,3.0);sun.position.set(-13,24,11);sun.castShadow=!mobilePerformance;if(!mobilePerformance){sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;}scene.add(sun);
  const fill=new THREE.DirectionalLight(0xd4dded,.8);fill.position.set(12,8,-10);scene.add(fill);
  const sandstone=material(0xc6b18c,.98),sandLight=material(0xd8c7a5,.96),sandDark=material(0x927c5e,.98),wood=material(0x755638,.92),woodEdge=material(0x4b3826,.9),metal=material(0x454b49,.72,.35),paint=material(0xa95d45,.9),cloth=material(0x8c8065,.98);
  const stoneTex=detailedSurfaceTexture("#c6b18c","rgba(91,70,47,.20)",1.4,1.2,"stone");
@@ -85,10 +86,11 @@ function build(){
  sandstone.map=stoneTex;sandstone.bumpMap=stoneTex;sandstone.bumpScale=.075;sandstone.roughness=.96;
  sandLight.map=lightStoneTex;sandLight.bumpMap=lightStoneTex;sandLight.bumpScale=.06;sandLight.roughness=.96;
  sandDark.map=darkStoneTex;sandDark.bumpMap=darkStoneTex;sandDark.bumpScale=.08;sandDark.roughness=.98;
- wood.map=woodTex;wood.bumpMap=woodTex;wood.bumpScale=.055;wood.roughness=.9;
+ wood.map=woodTex;wood.bumpMap=mobilePerformance?null:woodTex;wood.bumpScale=mobilePerformance?0:.055;wood.roughness=.9;
+ if(mobilePerformance){for(const m of [sandstone,sandLight,sandDark]){m.bumpMap=null;m.bumpScale=0;}}
  const sandTex=canvasTexture("#b6a17e","#c5b28e",7,5);
  const tileTex=tileFloorTexture();
- const floorMat=new THREE.MeshStandardMaterial({color:0xb5a995,map:tileTex,roughness:.94,bumpMap:sandTex,bumpScale:.035});
+ const floorMat=new THREE.MeshStandardMaterial({color:0xb5a995,map:tileTex,roughness:.94,bumpMap:mobilePerformance?null:sandTex,bumpScale:mobilePerformance?0:.035});
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(56,42),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  // Dusty desert courtyard: warm sandstone walls, connected rooftops, towers and a distant domed landmark.
  const wall=(x,z,w,h,d=0.65,y=h/2,mat=sandstone)=>addBox(x,y,z,w,h,d,mat);
@@ -174,7 +176,7 @@ function build(){
  // Painted site markings.
  const siteMark=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({color:0xb95f43,side:THREE.DoubleSide}));siteMark.rotation.x=-Math.PI/2;siteMark.position.set(-9,.025,-6);scene.add(siteMark);
  makeEnemy();makeGun();makeKnife();clock=new THREE.Clock();
- addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")jump();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
+ addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")jump();if(e.code==="KeyE")tryOpenChest();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
  renderer.domElement.addEventListener("click",()=>{if(!matchMedia("(pointer:coarse)").matches)renderer.domElement.requestPointerLock?.()});renderer.domElement.addEventListener("mousedown",e=>{if(e.button===0){e.preventDefault();startFiring()}});
  addEventListener("mouseup",e=>{if(e.button===0)stopFiring()});
  addEventListener("blur",stopFiring);
@@ -182,10 +184,13 @@ function build(){
  // Mobile camera look: listen at document level so HUD/canvas stacking cannot swallow the swipe.
  // Track the look pointer separately from the left joystick and action buttons.
  let lookPointerId=null;
- const isControlTarget=t=>!!(t&&t.closest&&t.closest("#mobile,#abilityPanel,#lobby,#menu,#settingsPanel,button,input"));
+ // Only exclude actual interactive controls, not the entire mobile HUD wrapper.
+ // Camera look is available across the whole gameplay view, including the left half
+ // and lower play area; the joystick and action buttons keep their own touch input.
+ const isControlTarget=t=>!!(t&&t.closest&&t.closest("#stick,#mobile button,#abilityPanel,#lobby,#menu,#settingsPanel,button,input"));
  document.addEventListener("pointerdown",e=>{
   if(!matchMedia("(pointer:coarse)").matches||e.pointerType!=="touch"||!playing)return;
-  if(e.clientX<=innerWidth*.38||isControlTarget(e.target))return;
+  if(isControlTarget(e.target))return;
   lookPointerId=e.pointerId;touchLook={x:e.clientX,y:e.clientY};
   try{e.target.setPointerCapture?.(e.pointerId)}catch(_){ }
   e.preventDefault();
@@ -387,10 +392,10 @@ function updateBlood(dt){
  }
 }
 function animate(){requestAnimationFrame(animate);if(!renderer)return;let dt=Math.min(clock.getDelta(),.04);if(playing&&!over)move(dt);
- recoil=Math.max(0,recoil-dt*2.8);recoilPitch=Math.max(0,recoilPitch-dt*(crouched?1.05:.72));recoilYaw=THREE.MathUtils.damp(recoilYaw,0,crouched?5.8:3.8,dt);if(performance.now()-lastRifleShot>700)recoilShot=0;updateBlood(dt);
+ recoil=Math.max(0,recoil-dt*2.8);recoilPitch=Math.max(0,recoilPitch-dt*(crouched?1.05:.72));recoilYaw=THREE.MathUtils.damp(recoilYaw,0,crouched?5.8:3.8,dt);if(performance.now()-lastRifleShot>700)recoilShot=0;updateBlood(dt);updateChestProximity();
  if(gun){gun.rotation.x=THREE.MathUtils.damp(gun.rotation.x,recoil*.12,18,dt);gun.position.y=gunBaseY+Math.sin(walkTime)*Math.min(.018,velocity.length()*.002);gun.position.z=gunBaseZ+recoil*.045;}
  if(knife){if(knife.userData.swinging){knifeSwing=Math.min(1,knifeSwing+dt*5.2);knife.rotation.z=-Math.sin(knifeSwing*Math.PI)*1.05;knife.rotation.x=-.12-Math.sin(knifeSwing*Math.PI)*.9;if(knifeSwing>=1){knife.userData.swinging=false;knife.rotation.set(-.12,-.12,-.12);}}knife.position.y=-.34+Math.sin(walkTime)*Math.min(.012,velocity.length()*.0015);}
- camera.position.set(pos.x,eyeHeight,pos.z);camera.rotation.order="YXZ";camera.rotation.y=yaw+recoilYaw;camera.rotation.x=clamp(pitch+recoilPitch,-1.3,1.3);if(enemy&&enemy.visible){enemy.position.x=THREE.MathUtils.damp(enemy.position.x,remoteTarget.x,14,dt);enemy.position.z=THREE.MathUtils.damp(enemy.position.z,remoteTarget.z,14,dt);enemy.rotation.y=THREE.MathUtils.damp(enemy.rotation.y,remoteTarget.yaw,14,dt)}renderer.render(scene,camera)}
+ camera.position.set(pos.x,eyeHeight,pos.z);camera.rotation.order="YXZ";camera.rotation.y=yaw+recoilYaw;camera.rotation.x=clamp(pitch+recoilPitch,-1.3,1.3);if(enemy&&enemy.visible){enemy.position.x=THREE.MathUtils.damp(enemy.position.x,remoteTarget.x,14,dt);enemy.position.z=THREE.MathUtils.damp(enemy.position.z,remoteTarget.z,14,dt);enemy.rotation.y=THREE.MathUtils.damp(enemy.rotation.y,remoteTarget.yaw,14,dt)}const renderStart=performance.now();renderer.render(scene,camera);if(mobilePerformance){mobileRenderCost+=performance.now()-renderStart;mobileRenderSamples++;if(performance.now()-mobileQualityCheck>2200&&mobileRenderSamples){const avg=mobileRenderCost/mobileRenderSamples;let next=mobileScale;if(avg>22)next=Math.max(.7,mobileScale-.15);else if(avg<12)next=Math.min(1.15,mobileScale+.05);if(Math.abs(next-mobileScale)>.01){mobileScale=next;renderer.setPixelRatio(mobileScale);renderer.setSize(innerWidth,innerHeight)}mobileRenderCost=0;mobileRenderSamples=0;mobileQualityCheck=performance.now();}}}
 function overlapsSolid(x,z,feet){
  const r=.38,head=feet+1.8;
  return solidBoxes.find(b=>x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ&&head>b.bottom+.02&&feet<b.top-.04);
@@ -425,8 +430,35 @@ function showAbilityChoices(d){
  d.choices.forEach((a,i)=>{const v=visuals[a.id]||{icon:"✦",type:"TACTICAL",boost:"UPGRADE",detail:a.description,tone:"mint"};const b=document.createElement("button");b.className="abilityCard tone-"+v.tone;b.innerHTML=`<span class="abilityIndex">0${i+1} / ROUND UPGRADE</span><span class="abilityArt" aria-hidden="true">${v.icon}</span><span class="abilityType">${v.type}</span><strong>${a.name}</strong><span class="abilityBoost">${v.boost}</span><span class="abilityDescription">${v.detail}</span><span class="abilitySelect">SELECT ABILITY</span>`;b.onclick=()=>{if(selectedAbility)return;selectedAbility=a.id;choices.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("chosen");b.querySelector(".abilitySelect").textContent="SELECTED ✓";$("abilityStatus").textContent="Loadout locked. Waiting for opponent...";socket.emit("chooseAbility",{ability:a.id});};choices.appendChild(b);});
  panel.classList.remove("hide");
 }
+function clearPirateChests(){
+ for(const c of chestMeshes){if(scene)scene.remove(c.group);c.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
+ chestMeshes=[];nearChest=null;$("chestPrompt")?.classList.add("hide");$("openChestM")?.classList.add("hide");
+}
+function buildPirateChests(list=[]){
+ clearPirateChests();
+ const wood=material(0x6b3f1d,.72),gold=material(0xd9a441,.38,.65),dark=material(0x24170e,.9);
+ for(const data of list){
+  const group=new THREE.Group();group.position.set(data.x,0,data.z);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.05,.62,.72),wood);base.position.y=.43;base.castShadow=true;base.receiveShadow=true;group.add(base);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,.78),wood);lid.position.set(0,.82,0);lid.castShadow=true;group.add(lid);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(1.12,.12,.80),gold);band.position.y=.56;group.add(band);
+  const lock=new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.06),gold);lock.position.set(0,.53,.4);group.add(lock);
+  for(const x of [-.38,.38]){const trim=new THREE.Mesh(new THREE.BoxGeometry(.08,.64,.82),gold);trim.position.set(x,.44,0);group.add(trim);}
+  const keyhole=new THREE.Mesh(new THREE.BoxGeometry(.045,.11,.025),dark);keyhole.position.set(0,.52,.44);group.add(keyhole);
+  const glow=new THREE.PointLight(0xffc45a,.35,3);glow.position.y=1.1;group.add(glow);
+  scene.add(group);chestMeshes.push({id:data.id,x:data.x,z:data.z,group,opened:false});
+ }
+}
+function tryOpenChest(){if(!playing||!nearChest)return;socket.emit("openChest",{id:nearChest.id});$("chestPrompt").textContent="OPENING CHEST...";const b=$("openChestM");if(b)b.disabled=true;}
+function updateChestProximity(){
+ const prompt=$("chestPrompt"),button=$("openChestM");if(!prompt||!button)return;
+ if(!playing||!chestMeshes.length){nearChest=null;prompt.classList.add("hide");button.classList.add("hide");return;}
+ let nearest=null,dist=999;for(const c of chestMeshes){if(c.opened)continue;const d=Math.hypot(pos.x-c.x,pos.z-c.z);if(d<dist){dist=d;nearest=c;}}
+ nearChest=dist<=2.6?nearest:null;const show=!!nearChest;prompt.classList.toggle("hide",!show);prompt.textContent=show?"PRESS E / TAP OPEN CHEST":"";button.classList.toggle("hide",!show);if(!show)button.disabled=false;
+}
 function roundStart(d){
- $("abilityPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");if(!renderer)build();playing=true;over=false;crouched=false;$("crouchM").classList.remove("active");$("crouchM").textContent="CROUCH";
+ if(!renderer)build();buildPirateChests(d.chests||[]);
+ $("abilityPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");playing=true;over=false;crouched=false;$("crouchM").classList.remove("active");$("crouchM").textContent="CROUCH";
  let a=d.players.find(p=>p.id===me),b=d.players.find(p=>p.id!==me);
  if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;health(me,maxHp);}
  if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
@@ -443,7 +475,7 @@ async function requestMobileLandscape(){
 $("create").onclick=()=>{requestMobileLandscape();socket.emit("createRoom",{},r=>r.ok?enter(r):$("status").textContent=r.message)};
 $("join").onclick=()=>{requestMobileLandscape();socket.emit("joinRoom",$("code").value,r=>r.ok?enter(r):$("status").textContent=r.message)};
 socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b)}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
-socket.on("abilityDraft",showAbilityChoices);socket.on("roundStart",roundStart);socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
+socket.on("abilityDraft",showAbilityChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
 socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){shotFeedback(true);if(d.headshot)toast("HEADSHOT! -"+d.damage)}if(d.targetId===me){damageFlash();toast("-"+d.damage+" HP")}});
 socket.on("knifeHit",d=>{if(d.attackerId===me){if(d.hit){shotFeedback(true);toast("KNIFE HIT - 55 DAMAGE")}else toast("OUT OF RANGE")}});socket.on("shotFired",d=>{if(d.shooterId===me){shotFeedback(!!d.hit);if(d.hit&&foe){const p=remoteTarget||remote;bloodBurst({x:p.x,y:1.25,z:p.z});}return;}const o=new THREE.Vector3(d.origin.x,d.origin.y,d.origin.z),v=new THREE.Vector3(d.dir.x,d.dir.y,d.dir.z);bulletTracer(o,v,34,0xff8b45);bulletImpact(o,v)});
 socket.on("roundOver",d=>{playing=false;over=true;$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;let won=d.winnerId===me;toast(d.matchWinner?(won?"MATCH WON!":"MATCH LOST"):(won?"ROUND WON!":"ROUND LOST"));$("state").textContent=d.matchWinner?(won?"VICTORY":"DEFEAT"):"NEXT ROUND"});
@@ -451,5 +483,5 @@ socket.on("opponentLeft",()=>{playing=false;over=true;if(enemy)enemy.visible=fal
 const fireButton=$("fire");
 fireButton.addEventListener("pointerdown",e=>{e.preventDefault();fireButton.setPointerCapture?.(e.pointerId);startFiring()});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])fireButton.addEventListener(ev,stopFiring);
-addEventListener("pointerup",stopFiring);addEventListener("pointercancel",stopFiring);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});
+addEventListener("pointerup",stopFiring);addEventListener("pointercancel",stopFiring);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});$("openChestM").addEventListener("pointerdown",e=>{e.preventDefault();tryOpenChest()});$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});
 let st=$("stick"),nub=$("nub"),sid=null;st.addEventListener("pointerdown",e=>{sid=e.pointerId;st.setPointerCapture(sid);stickAt(e)});st.addEventListener("pointermove",e=>{if(e.pointerId===sid)stickAt(e)});function stickAt(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x=x/l*m;y=y/l*m}stick.set(x/m,y/m);nub.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stick.set(0,0);nub.style.transform="translate(0,0)"}st.addEventListener("pointerup",reset);st.addEventListener("pointercancel",reset);

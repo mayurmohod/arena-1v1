@@ -3,6 +3,8 @@ const app=express(),server=http.createServer(app),io=new Server(server);
 app.use(express.static(path.join(__dirname,"public")));
 const rooms=new Map(),clamp=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
 const spawns=[{x:-23,z:0,yaw:-Math.PI/2},{x:23,z:0,yaw:Math.PI/2}],code=()=>Math.random().toString(36).slice(2,6).toUpperCase();
+const chestSpots=[[-16,-15],[-10,-15],[-4,-15],[4,-15],[10,-15],[16,-15],[-16,15],[-10,15],[-4,15],[4,15],[10,15],[16,15],[-12,-4],[12,-4],[-12,4],[12,4],[0,-12],[0,12]];
+function resetChests(r){const spots=[...chestSpots];for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}r.chests=spots.slice(0,8).map((p,i)=>({id:"chest"+i,x:p[0],z:p[1],opened:false}));}
 const abilities=[
  {id:"vitality",name:"VITALITY",description:"+30 maximum HP this round"},
  {id:"power",name:"HIGH CALIBER",description:"+10 damage per hit this round"},
@@ -12,11 +14,11 @@ const abilities=[
 ];
 const view=r=>[...r.players.values()].map(p=>({id:p.id,x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch,hp:p.hp,maxHp:p.maxHp||200,damageBonus:p.damageBonus||0,speedBonus:p.speedBonus||0,extraAmmo:p.extraAmmo||0,fireRateBonus:p.fireRateBonus||0}));
 function spawn(p,i){Object.assign(p,spawns[i],{hp:200,maxHp:200,damageBonus:0,speedBonus:0,extraAmmo:0,fireRateBonus:0,pitch:0,ability:null});}
-function start(r,c){r.round++;r.status="choosing";r.choices=new Map();r.picked=new Set();[...r.players.values()].forEach((p,i)=>{spawn(p,i);const shuffled=[...abilities];
+function start(r,c){r.round++;r.status="choosing";resetChests(r);r.choices=new Map();r.picked=new Set();[...r.players.values()].forEach((p,i)=>{spawn(p,i);const shuffled=[...abilities];
   // Fisher-Yates shuffle: independently randomize the full ability pool for each player each round.
   for(let j=shuffled.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[shuffled[j],shuffled[k]]=[shuffled[k],shuffled[j]];}
   r.choices.set(p.id,shuffled.slice(0,3));io.to(p.id).emit("abilityDraft",{round:r.round,choices:r.choices.get(p.id)});});}
-function beginRound(r,c){r.status="playing";io.to(c).emit("roundStart",{round:r.round,players:view(r)});}
+function beginRound(r,c){r.status="playing";io.to(c).emit("roundStart",{round:r.round,players:view(r),chests:r.chests||[]});}
 function raySphere(o,d,c,rad){let x=o.x-c.x,y=o.y-c.y,z=o.z-c.z,b=x*d.x+y*d.y+z*d.z,k=x*x+y*y+z*z-rad*rad,q=b*b-k;if(q<0)return null;let t=-b-Math.sqrt(q);return t>0?t:null;}
 io.on("connection",s=>{
  s.on("createRoom",(_,cb)=>{let c;do{c=code()}while(rooms.has(c));rooms.set(c,{players:new Map(),wins:new Map(),round:0,status:"waiting",last:new Map(),timer:null});join(c,cb);});
@@ -28,6 +30,19 @@ io.on("connection",s=>{
   p.ability=a.id;if(a.id==="vitality"){p.maxHp=230;p.hp=230;}else if(a.id==="power"){p.damageBonus=10;}else if(a.id==="swift"){p.speedBonus=.15;}else if(a.id==="magazine"){p.extraAmmo=10;}else if(a.id==="rapidfire"){p.fireRateBonus=.35;}
   r.picked.add(s.id);
   if(r.picked.size===2)beginRound(r,s.data.room);
+ });
+ s.on("openChest",d=>{
+  const c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);
+  if(!p||r.status!=="playing"||!d?.id)return;
+  const chest=r.chests?.find(x=>x.id===d.id);
+  if(!chest||chest.opened)return;
+  if(Math.hypot(p.x-chest.x,p.z-chest.z)>2.6)return;
+  chest.opened=true;
+  const pirateToken=Math.random()<0.1;
+  if(pirateToken){const opponent=[...r.players.values()].find(x=>x.id!==s.id);if(opponent)r.wins.set(opponent.id,(r.wins.get(opponent.id)||0)-1);}
+  io.to(c).emit("chestOpened",{id:chest.id,openerId:s.id,pirateToken,wins:Object.fromEntries(r.wins)});
+  if(pirateToken)io.to(s.id).emit("pirateToken",{});
+  io.to(c).emit("scoreUpdate",{wins:Object.fromEntries(r.wins)});
  });
  s.on("knifeAttack",()=>{
    const c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);
