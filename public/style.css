@@ -204,3 +204,46 @@ canvas{position:fixed!important;inset:0;width:100vw!important;height:100dvh!impo
 .score#scoreboard .scoreMiddle small{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#d8e4fa;margin-bottom:2px}
 .score#scoreboard .scoreMiddle b{font-size:29px;font-weight:950;letter-spacing:-1.4px}
 @media(max-width:600px){.score#scoreboard{top:6px;grid-template-columns:58px 92px 58px;height:43px}.score#scoreboard .scoreSide{font-size:23px}.score#scoreboard .scoreBlue{border-right-width:6px}.score#scoreboard .scoreRed{border-left-width:6px}.score#scoreboard .scoreMiddle b{font-size:23px}.score#scoreboard .scoreMiddle small{font-size:7px}}
+
+/* V5.18: phone-first HUD, compact controls, and a dedicated touch-look surface */
+#lookArea{display:none}
+@media(pointer:coarse){
+ html,body{width:100%;height:100%;height:100dvh;min-height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none}
+ #hud{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden}
+ #lookArea{display:block;position:fixed;z-index:2;right:0;top:max(66px,env(safe-area-inset-top));bottom:calc(96px + env(safe-area-inset-bottom));width:62vw;touch-action:none;pointer-events:auto;-webkit-user-select:none;user-select:none}
+ #mobile{z-index:5;bottom:max(7px,env(safe-area-inset-bottom));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));gap:5px;align-items:flex-end;pointer-events:none}
+ #mobile>div{pointer-events:auto}
+ #mobile>div:last-child{display:grid;grid-template-columns:repeat(3,42px);grid-auto-rows:36px;gap:4px;justify-items:stretch;align-items:stretch}
+ #mobile>div:last-child button{width:42px;height:36px;min-width:42px;min-height:36px;margin:0;padding:2px;border-radius:7px;font-size:8px;line-height:1;touch-action:none;pointer-events:auto}
+ #mobile>div:last-child #fire{grid-row:auto;grid-column:auto;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;font-size:9px;align-self:center}
+ #mobile>div:last-child #knifeM{grid-column:auto;min-height:36px}
+ #stick{width:76px;height:76px;flex:0 0 76px;margin:0 0 2px 2px;border-width:1.5px;background:#ffffff18}
+ #nub{left:22px;top:22px;width:30px;height:30px}
+ #scoreboard.score{top:max(5px,env(safe-area-inset-top));grid-template-columns:42px 68px 42px;width:152px;height:34px;z-index:18}
+ #scoreboard.score .scoreSide{font-size:17px}
+ #scoreboard.score .scoreBlue{border-right-width:4px}
+ #scoreboard.score .scoreRed{border-left-width:4px}
+ #scoreboard.score .scoreMiddle small{font-size:6px;letter-spacing:.6px;margin-bottom:1px}
+ #scoreboard.score .scoreMiddle b{font-size:17px;letter-spacing:-.5px}
+ header{height:24px;padding:0 7px;font-size:8px;letter-spacing:.3px;background:linear-gradient(#07121dcc,transparent)}
+ header b{font-size:9px}
+ header span{font-size:7px}
+ .health{position:absolute;top:38px;left:0;right:0;padding:3px 8px;gap:18px;font-size:7px;line-height:1}
+ .health>div{width:37vw;max-width:180px}
+ .bar{height:4px;margin-top:3px}
+ .health>div>b{font-size:8px}
+ #ammo{right:8px;bottom:calc(91px + env(safe-area-inset-bottom));font-size:10px}
+ #ammo b{font-size:16px}
+ #ammo small{font-size:6px;letter-spacing:.7px}
+ #cross{z-index:12;pointer-events:none}
+ #toast{font-size:17px;top:42%;z-index:14}
+ #chestPrompt{bottom:calc(105px + env(safe-area-inset-bottom));font-size:8px;padding:6px 9px;z-index:14}
+ #hint,#fullscreenBtn{display:none!important}
+}
+@media(pointer:coarse) and (max-width:390px){
+ #mobile>div:last-child{grid-template-columns:repeat(3,38px);grid-auto-rows:33px;gap:3px}
+ #mobile>div:last-child button{width:38px;height:33px;min-width:38px;min-height:33px;font-size:7px}
+ #mobile>div:last-child #fire{width:40px;height:40px;min-width:40px;min-height:40px}
+ #stick{width:68px;height:68px;flex-basis:68px}
+ #nub{left:19px;top:19px;width:27px;height:27px}
+}

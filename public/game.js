@@ -196,8 +196,25 @@ function build(){
  addEventListener("mouseup",e=>{if(e.button===0)stopFiring()});
  addEventListener("blur",stopFiring);
  document.addEventListener("mousemove",e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.3,1.3)}});
- renderer.domElement.addEventListener("pointerdown",e=>{if(matchMedia("(pointer:coarse)").matches&&e.pointerType==="touch"&&e.clientX>innerWidth*.38){touchLook={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture?.(e.pointerId)}});
- addEventListener("pointermove",e=>{if(touchLook&&e.pointerType==="touch"){yaw-=(e.clientX-touchLook.x)*.006;pitch=clamp(pitch-(e.clientY-touchLook.y)*.006,-1.2,1.2);touchLook={x:e.clientX,y:e.clientY}}});addEventListener("pointerup",()=>touchLook=null);animate();
+ // Dedicated right-side touch-look zone. Keeping this separate from the buttons
+ // allows a second finger to move the joystick while the first aims the camera.
+ const lookArea=$("lookArea");
+ if(lookArea){
+  lookArea.addEventListener("pointerdown",e=>{
+   if(e.pointerType!=="touch")return;
+   e.preventDefault();touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};
+   lookArea.setPointerCapture?.(e.pointerId);
+  });
+  lookArea.addEventListener("pointermove",e=>{
+   if(!touchLook||e.pointerId!==touchLook.id)return;
+   e.preventDefault();const dx=e.clientX-touchLook.x,dy=e.clientY-touchLook.y;
+   yaw-=dx*.0065;pitch=clamp(pitch-dy*.0065,-1.2,1.2);
+   touchLook.x=e.clientX;touchLook.y=e.clientY;
+  });
+  const endLook=e=>{if(touchLook&&(!e||e.pointerId===touchLook.id))touchLook=null;};
+  lookArea.addEventListener("pointerup",endLook);lookArea.addEventListener("pointercancel",endLook);lookArea.addEventListener("lostpointercapture",endLook);
+ }
+ animate();
 }
 function makeCapsule(radius,length,mat){
  const group=new THREE.Group();
@@ -520,8 +537,13 @@ function roundStart(d){
  if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
  $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=Math.max(0,120+(a?.extraAmmo||0));activeWeapon=forcedKnife?"knife":"rifle";if(gun)gun.visible=!forcedKnife;if(knife)knife.visible=forcedKnife;$("am").parentElement.querySelector("small").textContent=forcedKnife?"TACTICAL KNIFE":"ASSAULT RIFLE";updateAmmo();toast(forcedKnife?"DEBUFF: KNIFE ONLY!":"ROUND "+d.round+" — FIGHT!");
 }
-$("create").onclick=()=>socket.emit("createRoom",{},r=>r.ok?enter(r):$("status").textContent=r.message);
-$("join").onclick=()=>socket.emit("joinRoom",$("code").value,r=>r.ok?enter(r):$("status").textContent=r.message);
+function requestMobileImmersion(){
+ if(!matchMedia("(pointer:coarse)").matches)return;
+ const root=document.documentElement;
+ if(!document.fullscreenElement&&root.requestFullscreen){root.requestFullscreen().then(()=>{try{screen.orientation?.lock?.("landscape").catch(()=>{});}catch(_){}}).catch(()=>{});}
+}
+$("create").onclick=()=>{requestMobileImmersion();socket.emit("createRoom",{},r=>r.ok?enter(r):$("status").textContent=r.message);};
+$("join").onclick=()=>{requestMobileImmersion();socket.emit("joinRoom",$("code").value,r=>r.ok?enter(r):$("status").textContent=r.message);};
 socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b)}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
 socket.on("abilityDraft",showAbilityChoices);socket.on("abilityProgress",d=>{if($("abilityPanel")&&!$("abilityPanel").classList.contains("hide")&&selectedAbility){$("abilityStatus").textContent=d.picked===d.total?"Both abilities locked. Loading debuffs...":"Ability locked ("+d.picked+"/"+d.total+"). Waiting for opponent...";}});socket.on("debuffDraft",showDebuffChoices);socket.on("debuffProgress",d=>{if($("debuffPanel")&&!$("debuffPanel").classList.contains("hide"))$("debuffStatus").textContent=d.picked>=d.total?"Both debuffs locked. Starting round...":"Debuff locked ("+d.picked+"/"+d.total+"). Waiting for opponent...";});socket.on("roundStart",d=>{ $("menu").classList.add("hide");$("lobby").classList.add("hide");$("abilityPanel").classList.add("hide");$("debuffPanel").classList.add("hide");roundStart(d);});socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me)toast("CHEST OPENED");$("openChestM").disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
 socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){shotFeedback(true);if(d.headshot)toast("HEADSHOT! -"+d.damage)}if(d.targetId===me){damageFlash();toast("-"+d.damage+" HP")}});
