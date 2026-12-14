@@ -207,7 +207,7 @@ function build(){
  if(lookArea){
   lookArea.addEventListener("pointerdown",e=>{
    if(e.pointerType!=="touch")return;
-   e.preventDefault();touchLook={id:e.pointerId,x:e.clientX,y:e.clientY};
+   e.preventDefault();touchLook={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,startTime:performance.now()};
    lookArea.setPointerCapture?.(e.pointerId);
   });
   lookArea.addEventListener("pointermove",e=>{
@@ -216,7 +216,7 @@ function build(){
    yaw-=dx*.0065;pitch=clamp(pitch-dy*.0065,-1.2,1.2);
    touchLook.x=e.clientX;touchLook.y=e.clientY;
   });
-  const endLook=e=>{if(touchLook&&(!e||e.pointerId===touchLook.id))touchLook=null;};
+  const endLook=e=>{if(touchLook&&(!e||e.pointerId===touchLook.id)){const t=touchLook;if(e&&nearChest&&performance.now()-t.startTime<230&&Math.hypot(e.clientX-t.startX,e.clientY-t.startY)<14)tryOpenChest();touchLook=null;}};
   lookArea.addEventListener("pointerup",endLook);lookArea.addEventListener("pointercancel",endLook);lookArea.addEventListener("lostpointercapture",endLook);
  }
  animate();
@@ -232,16 +232,35 @@ function makeCapsule(radius,length,mat){
  return group;
 }
 function makeEnemy(){
- enemy=new THREE.Group();const suit=material(0x344b48,.82),vest=material(0x202d32,.72),armor=material(0x252d34,.62),skin=material(0xb88769,.82),visor=material(0x17252d,.22,.45),strap=material(0x8b714b,.85);
- const torso=new THREE.Mesh(new THREE.BoxGeometry(.68,.82,.38),suit);torso.position.y=1.2;torso.castShadow=true;enemy.add(torso);
- const chest=new THREE.Mesh(new THREE.BoxGeometry(.72,.53,.43),vest);chest.position.set(0,1.28,-.015);enemy.add(chest);
- for(let x of [-.23,.23]){const pouch=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.12),strap);pouch.position.set(x,1.2,-.245);enemy.add(pouch);}
- const head=new THREE.Mesh(new THREE.SphereGeometry(.235,20,16),skin);head.position.y=1.83;enemy.add(head);
- const helmet=new THREE.Mesh(new THREE.SphereGeometry(.29,20,12,0,Math.PI*2,0,Math.PI/2),armor);helmet.position.y=1.94;enemy.add(helmet);
- const shield=new THREE.Mesh(new THREE.BoxGeometry(.31,.09,.045),visor);shield.position.set(0,1.83,-.215);enemy.add(shield);
- const pack=new THREE.Mesh(new THREE.BoxGeometry(.43,.58,.2),armor);pack.position.set(0,1.3,.28);enemy.add(pack);
- for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.62,12),suit);arm.position.set(side*.43,1.18,-.015);arm.rotation.z=side*.18;enemy.add(arm);const glove=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),armor);glove.position.set(side*.47,.9,-.08);enemy.add(glove);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.68,12),armor);leg.position.set(side*.19,.43,.015);enemy.add(leg);const boot=new THREE.Mesh(new THREE.BoxGeometry(.25,.15,.38),armor);boot.position.set(side*.19,.12,-.07);enemy.add(boot);}
- const rifle=new THREE.Group(),gm=material(0x171e23,.35,.65),metal=material(0x59656b,.28,.8);const rb=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.68),gm);rifle.add(rb);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.45,10),metal);barrel.rotation.x=Math.PI/2;barrel.position.z=-.52;rifle.add(barrel);const mag=new THREE.Mesh(new THREE.BoxGeometry(.1,.25,.15),gm);mag.position.set(0,-.17,-.05);rifle.add(mag);rifle.position.set(.45,1.28,-.35);enemy.add(rifle);scene.add(enemy);
+ // Tung Tung Tung Sahur-inspired wooden log mascot, based on the user's reference image.
+ enemy=new THREE.Group();
+ const wood=material(0xb96b27,.72),woodLight=material(0xd18a3d,.68),woodDark=material(0x75401f,.82),white=material(0xfff5e8,.28),iris=material(0x8b3e18,.3),pupil=material(0x160d09,.18),mustache=material(0x4a2415,.9);
+ const torso=new THREE.Mesh(new THREE.CylinderGeometry(.34,.39,1.08,18),wood);torso.position.y=1.05;torso.castShadow=true;torso.receiveShadow=true;enemy.add(torso);
+ const head=new THREE.Mesh(new THREE.CylinderGeometry(.31,.34,.68,20),woodLight);head.position.set(0,1.88,0);head.castShadow=true;enemy.add(head);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(.31,20,12,0,Math.PI*2,0,Math.PI/2),woodLight);crown.position.y=2.22;enemy.add(crown);
+ for(let x of [-.19,.19]){const grain=new THREE.Mesh(new THREE.BoxGeometry(.025,.72,.012),woodDark);grain.position.set(x,1.12,-.365);grain.rotation.z=x*.35;enemy.add(grain);}
+ for(const x of [-.125,.125]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),white);eye.scale.set(1,.98,.55);eye.position.set(x,1.98,-.292);enemy.add(eye);
+  const irisMesh=new THREE.Mesh(new THREE.SphereGeometry(.061,14,10),iris);irisMesh.scale.z=.55;irisMesh.position.set(x,1.975,-.35);enemy.add(irisMesh);
+  const pupilMesh=new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),pupil);pupilMesh.scale.z=.5;pupilMesh.position.set(x,1.975,-.378);enemy.add(pupilMesh);
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),white);glint.position.set(x-.018,2.005,-.388);enemy.add(glint);
+  const brow=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,.035),woodDark);brow.position.set(x,2.105,-.315);brow.rotation.z=x>0?-.12:.12;enemy.add(brow);
+ }
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),wood);nose.position.set(0,1.86,-.34);enemy.add(nose);
+ for(const side of [-1,1]){const lobe=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),mustache);lobe.scale.set(1,.48,.42);lobe.position.set(side*.085,1.81,-.355);lobe.rotation.z=side*.18;enemy.add(lobe);}
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,16,Math.PI),woodDark);smile.position.set(0,1.765,-.374);smile.rotation.z=Math.PI;enemy.add(smile);
+ for(const side of [-1,1]){
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.62,12),woodLight);arm.position.set(side*.43,1.18,-.015);arm.rotation.z=side*.42;enemy.add(arm);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),wood);hand.position.set(side*.49,.91,-.12);enemy.add(hand);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.62,12),wood);leg.position.set(side*.19,.38,.015);leg.rotation.z=side*.10;enemy.add(leg);
+  const foot=new THREE.Mesh(new THREE.SphereGeometry(.14,12,8),woodLight);foot.scale.set(1.35,.55,1.8);foot.position.set(side*.2,.095,-.09);enemy.add(foot);
+ }
+ const club=new THREE.Group();
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,1.12,12),woodDark);shaft.position.y=.56;club.add(shaft);
+ const clubHead=new THREE.Mesh(new THREE.CylinderGeometry(.12,.075,.34,12),woodLight);clubHead.position.y=1.19;club.add(clubHead);
+ const band=new THREE.Mesh(new THREE.TorusGeometry(.083,.018,6,12),wood);band.position.y=.29;club.add(band);
+ club.position.set(-.42,.63,-.42);club.rotation.z=-.48;club.rotation.x=-.18;enemy.add(club);
+ scene.add(enemy);
 }
 function makeGun(){
  gun=new THREE.Group();const black=material(0x171d22,.32,.72),steel=material(0x65727a,.27,.85),poly=material(0x343c3d,.78),rubber=material(0x111719,.95),glass=new THREE.MeshStandardMaterial({color:0x244f5a,metalness:.7,roughness:.12});
@@ -288,7 +307,7 @@ function jump(){if(grounded&&playing&&!over&&!crouched){vy=7.2;grounded=false}}
 function toggleCrouch(){
  if(!playing||over)return;
  crouched=!crouched;
- const b=$("crouchM");if(b){b.classList.toggle("active",crouched);b.textContent=crouched?"STAND":"CROUCH";}
+ const b=$("crouchM");if(b){b.classList.toggle("active",crouched);b.innerHTML=crouched?"<span aria-hidden=\"true\">⌃</span>":"<span aria-hidden=\"true\">⌄</span>";b.setAttribute("aria-label",crouched?"Stand":"Crouch");}
 }
 function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;setTimeout(()=>{let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateAmmo()},1200)}
 function updateAmmo(){$("am").textContent=ammo;$("res").textContent=reserve}
@@ -522,7 +541,7 @@ function updateChestProximity(){
  nearChest=dist<=2.6?nearest:null;
  const show=!!nearChest;
  $("chestPrompt").classList.toggle("hide",!show);
- $("chestPrompt").textContent=show?"PRESS E TO OPEN PIRATE CHEST":"";
+ $("chestPrompt").textContent=show?(matchMedia("(pointer:coarse)").matches?"TAP TO OPEN PIRATE CHEST":"PRESS E TO OPEN PIRATE CHEST"):"";
  $("openChestM").classList.toggle("hide",!show);if(!show)$("openChestM").disabled=false;
 }
 function startScoreTimer(){
@@ -536,7 +555,7 @@ function roundStart(d){
  // Previously buildPirateChests() ran first and called scene.add() while scene was null,
  // crashing the first round and leaving the browser on a blank screen.
  try{if(!renderer)build();}catch(err){console.error("ARENA scene startup failed:",err);$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Game graphics could not start. Enable WebGL / hardware acceleration and reload.";return;}
- buildPirateChests(d.chests||[]);startScoreTimer();$("abilityPanel").classList.add("hide");$("debuffPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");playing=true;over=false;crouched=false;if($("crouchM")){$("crouchM").classList.remove("active");$("crouchM").textContent="CROUCH";}
+ buildPirateChests(d.chests||[]);startScoreTimer();$("abilityPanel").classList.add("hide");$("debuffPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");playing=true;over=false;crouched=false;if($("crouchM")){$("crouchM").classList.remove("active");$("crouchM").innerHTML="<span aria-hidden=\"true\">⌄</span>";$("crouchM").setAttribute("aria-label","Crouch");}
  let a=d.players.find(p=>p.id===me),b=d.players.find(p=>p.id!==me);
  if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;forcedKnife=a.debuff==="knifeonly";health(me,maxHp);}
  if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
@@ -558,7 +577,7 @@ socket.on("opponentLeft",()=>{playing=false;over=true;if(enemy)enemy.visible=fal
 const fireButton=$("fire");
 fireButton.addEventListener("pointerdown",e=>{e.preventDefault();fireButton.setPointerCapture?.(e.pointerId);startFiring()});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])fireButton.addEventListener(ev,stopFiring);
-addEventListener("pointerup",stopFiring);addEventListener("pointercancel",stopFiring);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});if($("crouchM"))$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});$("reloadM").addEventListener("pointerdown",e=>{e.preventDefault();reload()});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});const sprintButton=$("sprintM");sprintButton.addEventListener("pointerdown",e=>{e.preventDefault();keys.ShiftLeft=true;sprintButton.classList.add("active")});for(const ev of ["pointerup","pointercancel","lostpointercapture"])sprintButton.addEventListener(ev,()=>{keys.ShiftLeft=false;sprintButton.classList.remove("active")});
+addEventListener("pointerup",stopFiring);addEventListener("pointercancel",stopFiring);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});if($("crouchM"))$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});$("reloadM").addEventListener("pointerdown",e=>{e.preventDefault();reload()});$("openChestM").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();tryOpenChest()});$("chestPrompt").addEventListener("pointerdown",e=>{if(e.pointerType==="touch"){e.preventDefault();tryOpenChest()}});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});const sprintButton=$("sprintM");sprintButton.addEventListener("pointerdown",e=>{e.preventDefault();keys.ShiftLeft=true;sprintButton.classList.add("active")});for(const ev of ["pointerup","pointercancel","lostpointercapture"])sprintButton.addEventListener(ev,()=>{keys.ShiftLeft=false;sprintButton.classList.remove("active")});
 
 
 // V5.19 mobile control customization: drag controls, resize, persist layout.
@@ -574,7 +593,8 @@ function setArrangeMode(on){
  const b=$("arrangeControls");if(b)b.textContent=on?"DONE ARRANGING":"ARRANGE BUTTONS";
 }
 applyControlPrefs();
-$("mobileSettings")?.addEventListener("click",()=>{$("mobileSettingsPanel").classList.toggle("hide");});
+const settingsButton=$("mobileSettings");
+if(settingsButton){const toggleSettings=e=>{if(e){e.preventDefault();e.stopPropagation();}$("mobileSettingsPanel").classList.toggle("hide");};settingsButton.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")toggleSettings(e);});settingsButton.addEventListener("click",e=>{if(!e.pointerType)toggleSettings(e);});}
 $("closeMobileSettings")?.addEventListener("click",()=>{$("mobileSettingsPanel").classList.add("hide");setArrangeMode(false);});
 $("arrangeControls")?.addEventListener("click",()=>setArrangeMode(!controlSettings.arranging));
 $("controlSize")?.addEventListener("input",e=>{controlSettings.scale=Number(e.target.value);localStorage.setItem("arenaControlScale",String(controlSettings.scale));applyControlPrefs();});

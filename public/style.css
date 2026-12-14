@@ -284,3 +284,54 @@ canvas{position:fixed!important;inset:0;width:100vw!important;height:100dvh!impo
 @media(pointer:fine){#mobileSettings,#mobileSettingsPanel{display:none!important}}
 body.arrange-controls #lookArea{pointer-events:none!important}
 body.arrange-controls #mobile button,body.arrange-controls #stick{outline:2px dashed #ffe27a;touch-action:none}
+
+
+/* V5.20: mobile HUD touch reliability, Deadshot-inspired icon layout */
+@media (pointer:coarse) {
+  #mobileSettings { pointer-events:auto!important; z-index:80!important; touch-action:manipulation; }
+  #mobileSettingsPanel { pointer-events:auto!important; z-index:120!important; }
+  #mobileSettingsPanel button, #mobileSettingsPanel input { pointer-events:auto!important; }
+  #chestPrompt { pointer-events:auto!important; touch-action:manipulation; cursor:pointer; }
+  #mobile { pointer-events:auto!important; z-index:40!important; }
+  #mobile #stick { transform:scale(var(--mobile-control-scale,1)); transform-origin:bottom left; }
+  #mobile>div:last-child {
+    display:grid!important;
+    grid-template-columns:repeat(3,48px)!important;
+    grid-template-rows:repeat(3,46px)!important;
+    gap:5px!important;
+    align-items:center!important;
+    justify-items:center!important;
+    transform:scale(var(--mobile-control-scale,1));
+    transform-origin:bottom right;
+  }
+  #mobile>div:last-child button {
+    width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+    margin:0!important;padding:0!important;border-radius:50%!important;
+    display:grid!important;place-items:center!important;
+    font-size:21px!important;line-height:1!important;font-weight:800!important;
+    color:#f5fbff!important;background:rgba(28,43,56,.72)!important;
+    border:1px solid rgba(255,255,255,.48)!important;
+    box-shadow:0 2px 8px #0008!important;
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+    touch-action:none!important;
+  }
+  #mobile>div:last-child button span {display:block;pointer-events:none}
+  #mobile>div:last-child #reloadM {grid-column:1;grid-row:1}
+  #mobile>div:last-child #jump {grid-column:2;grid-row:1}
+  #mobile>div:last-child #sprintM {grid-column:1;grid-row:2}
+  #mobile>div:last-child #crouchM {grid-column:2;grid-row:2}
+  #mobile>div:last-child #knifeM {grid-column:1;grid-row:3}
+  #mobile>div:last-child #openChestM {grid-column:2;grid-row:3;background:rgba(174,119,39,.9)!important}
+  #mobile>div:last-child #fire {
+    grid-column:3;grid-row:2 / span 2;
+    width:66px!important;height:66px!important;min-width:66px!important;min-height:66px!important;
+    font-size:31px!important;background:rgba(224,67,75,.92)!important;
+    border:2px solid rgba(255,255,255,.8)!important;
+  }
+  #mobile>div:last-child #fire span {transform:translateY(-1px)}
+}
+@media (pointer:coarse) and (max-width:390px) {
+  #mobile>div:last-child {grid-template-columns:repeat(3,42px)!important;grid-template-rows:repeat(3,42px)!important;gap:3px!important}
+  #mobile>div:last-child button {width:39px!important;height:39px!important;min-width:39px!important;min-height:39px!important}
+  #mobile>div:last-child #fire {width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important}
+}

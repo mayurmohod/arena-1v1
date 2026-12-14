@@ -71,3 +71,10 @@ V5.7 – After ability selection, each player chooses one opponent debuff. KNIFE
 - Compact FPS-style mobile control layout with left movement joystick and right action cluster.
 - Mobile settings gear provides control size adjustment, drag-to-reposition mode, and reset layout. Preferences are saved in the browser.
 - Desktop rendering settings remain unchanged.
+
+
+## V5.20 — Mobile touch and HUD fix
+- Added touch activation to the existing OPEN CHEST button and chest prompt; a short tap in the look area also opens a nearby chest.
+- Fixed mobile settings gear hit-testing by explicitly enabling pointer events and using touch-safe pointer handling.
+- Reworked mobile action controls into a compact icon-only layout with a large fire control, inspired by common mobile FPS layouts.
+- Preserved keyboard E for desktop chest opening and the existing desktop controls.
