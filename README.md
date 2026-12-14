@@ -65,3 +65,9 @@ V5.6 – New symmetrical three-lane desert arena: rebuilt the playable map aroun
 
 V5.7 – After ability selection, each player chooses one opponent debuff. KNIFE LOCK prevents rifle use (enforced server-side), HEAVY LEGS reduces movement speed by 20%, and AMMO TAX removes 15 reserve bullets. Both players must choose both drafts before the round begins. Movement bounds now match the expanded arena.
 \n\nV5.8 – Fullscreen gameplay: attempts browser fullscreen from the user's Create Room or Join gesture, adds an in-game FULLSCREEN / EXIT FULL toggle, and uses a fixed 100dvh viewport with mobile safe-area handling. Browser fullscreen availability depends on browser/device support; iOS browsers may restrict webpage fullscreen.\n
+
+## V5.19 Mobile performance and control customization
+- Mobile renderer uses a lower pixel ratio, disables antialiasing and real-time shadows to reduce GPU load.
+- Compact FPS-style mobile control layout with left movement joystick and right action cluster.
+- Mobile settings gear provides control size adjustment, drag-to-reposition mode, and reset layout. Preferences are saved in the browser.
+- Desktop rendering settings remain unchanged.

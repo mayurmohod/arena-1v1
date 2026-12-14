@@ -247,3 +247,40 @@ canvas{position:fixed!important;inset:0;width:100vw!important;height:100dvh!impo
  #stick{width:68px;height:68px;flex-basis:68px}
  #nub{left:19px;top:19px;width:27px;height:27px}
 }
+
+/* V5.19: performance-first mobile rendering and configurable FPS controls */
+@media(pointer:coarse){
+ #mobile{z-index:8;left:0;right:0;bottom:0;top:0;position:fixed;pointer-events:none}
+ #mobile>div{pointer-events:auto}
+ #mobile #stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:82px;height:82px;flex-basis:82px}
+ #mobile #nub{left:25px;top:25px;width:30px;height:30px}
+ #mobile>div:last-child{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,42px);grid-auto-rows:38px;gap:5px;align-items:center}
+ #mobile>div:last-child button{width:42px;height:38px;min-width:42px;min-height:38px;font-size:8px;border-radius:50%;box-shadow:0 2px 7px #0009;transform:scale(var(--mobile-control-scale,1));transform-origin:center}
+ #mobile>div:last-child #fire{grid-column:3;grid-row:1 / span 2;width:56px;height:56px;min-width:56px;min-height:56px;font-size:10px;background:#e84e4e;border:2px solid #ffd0c9}
+ #mobile>div:last-child #jump{grid-column:2;grid-row:1}
+ #mobile>div:last-child #reloadM{grid-column:1;grid-row:1}
+ #mobile>div:last-child #sprintM{grid-column:1;grid-row:2}
+ #mobile>div:last-child #crouchM{grid-column:2;grid-row:2}
+ #mobile>div:last-child #knifeM{grid-column:1;grid-row:3}
+ #mobile>div:last-child #openChestM{grid-column:2 / span 2;grid-row:3;border-radius:18px}
+ #mobileSettings{display:block;position:fixed;right:max(9px,env(safe-area-inset-right));top:max(9px,env(safe-area-inset-top));z-index:32;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:50%;font-size:15px;background:#142b3bdc;color:#fff;border:1px solid #ffffff66}
+ #mobileSettingsPanel{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0009;pointer-events:auto}
+ #mobileSettingsPanel.hide{display:none}
+ .mobileSettingsCard{width:min(300px,88vw);padding:16px;background:#10212df5;border:1px solid #6ccfbe;border-radius:12px;display:flex;flex-direction:column;gap:10px;color:#eff}
+ .mobileSettingsCard label{display:flex;flex-direction:column;gap:7px;font-size:11px}
+ .mobileSettingsCard input{width:100%}
+ .mobileSettingsCard button{min-height:34px;font-size:10px}
+ .mobileSettingsCard small{font-size:9px;color:#b7cbd2;line-height:1.4}
+ #lookArea{right:0;left:32%;top:50px;bottom:105px;width:auto;z-index:2;touch-action:none}
+ #mobile{touch-action:none}
+}
+@media(pointer:coarse) and (max-width:390px){
+ #mobile #stick{width:72px;height:72px;flex-basis:72px}
+ #mobile #nub{left:21px;top:21px;width:28px;height:28px}
+ #mobile>div:last-child{grid-template-columns:repeat(3,36px);grid-auto-rows:34px;gap:4px}
+ #mobile>div:last-child button{width:36px;height:34px;min-width:36px;min-height:34px;font-size:7px}
+ #mobile>div:last-child #fire{width:50px;height:50px;min-width:50px;min-height:50px}
+}
+@media(pointer:fine){#mobileSettings,#mobileSettingsPanel{display:none!important}}
+body.arrange-controls #lookArea{pointer-events:none!important}
+body.arrange-controls #mobile button,body.arrange-controls #stick{outline:2px dashed #ffe27a;touch-action:none}

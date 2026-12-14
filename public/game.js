@@ -2,6 +2,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const socket=io(),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 window.addEventListener("error",e=>{console.error("ARENA runtime error:",e.error||e.message);const box=$("lobbyStatus")||$("status");if(box)box.textContent="Game error: "+(e.message||"unknown error")+". Please reload and check the browser console.";});
 window.addEventListener("unhandledrejection",e=>{console.error("ARENA async error:",e.reason);const box=$("lobbyStatus")||$("status");if(box)box.textContent="Game loading error. Check your internet connection and reload.";});
+window.addEventListener("resize",()=>{if(renderer&&camera){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia("(pointer:coarse)").matches?1.0:1.6));}});
+
 
 let bloodParticles=[],solidBoxes=[],shootableMeshes=[];let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-24,0,0),velocity=new THREE.Vector2(),remote={x:24,z:0,yaw:Math.PI/2,hp:200},remoteTarget={x:24,z:0,yaw:Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null,forcedKnife=false,chestMeshes=[],nearChest=null,roundTimer=180,roundTimerInterval=null;
 function material(c,r=.8,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
@@ -76,9 +78,12 @@ function addCylinder(x,y,z,rt,rb,h,mat,seg=12){const o=new THREE.Mesh(new THREE.
 function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0xc9b99b);scene.fog=new THREE.Fog(0xc9b99b,78,175);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,260);
- renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ const mobileDevice=matchMedia("(pointer:coarse)").matches;
+ renderer=new THREE.WebGLRenderer({antialias:!mobileDevice,powerPreference:"high-performance",stencil:false,depth:true});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,mobileDevice?1.0:1.6));document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobileDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene.add(new THREE.HemisphereLight(0xffe8cf,0x55505a,1.25));
- const sun=new THREE.DirectionalLight(0xffdfb5,3.0);sun.position.set(-13,24,11);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xffdfb5,3.0);sun.position.set(-13,24,11);sun.castShadow=!mobileDevice;if(!mobileDevice)sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-36;sun.shadow.camera.right=36;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
  const fill=new THREE.DirectionalLight(0xd4dded,.8);fill.position.set(12,8,-10);scene.add(fill);
  const sandstone=material(0xc6b18c,.98),sandLight=material(0xd8c7a5,.96),sandDark=material(0x927c5e,.98),wood=material(0x755638,.92),woodEdge=material(0x4b3826,.9),metal=material(0x454b49,.72,.35),paint=material(0xa95d45,.9),cloth=material(0x8c8065,.98);
  const stoneTex=detailedSurfaceTexture("#c6b18c","rgba(91,70,47,.20)",1.4,1.2,"stone");
@@ -554,4 +559,29 @@ const fireButton=$("fire");
 fireButton.addEventListener("pointerdown",e=>{e.preventDefault();fireButton.setPointerCapture?.(e.pointerId);startFiring()});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])fireButton.addEventListener(ev,stopFiring);
 addEventListener("pointerup",stopFiring);addEventListener("pointercancel",stopFiring);$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});if($("crouchM"))$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});$("reloadM").addEventListener("pointerdown",e=>{e.preventDefault();reload()});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});const sprintButton=$("sprintM");sprintButton.addEventListener("pointerdown",e=>{e.preventDefault();keys.ShiftLeft=true;sprintButton.classList.add("active")});for(const ev of ["pointerup","pointercancel","lostpointercapture"])sprintButton.addEventListener(ev,()=>{keys.ShiftLeft=false;sprintButton.classList.remove("active")});
-let st=$("stick"),nub=$("nub"),sid=null;st.addEventListener("pointerdown",e=>{sid=e.pointerId;st.setPointerCapture(sid);stickAt(e)});st.addEventListener("pointermove",e=>{if(e.pointerId===sid)stickAt(e)});function stickAt(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x=x/l*m;y=y/l*m}stick.set(x/m,y/m);nub.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stick.set(0,0);nub.style.transform="translate(0,0)"}st.addEventListener("pointerup",reset);st.addEventListener("pointercancel",reset);
+
+
+// V5.19 mobile control customization: drag controls, resize, persist layout.
+const controlSettings={arranging:false,scale:Number(localStorage.getItem("arenaControlScale")||1)};
+const controlEls=["stick","fire","jump","reloadM","sprintM","crouchM","knifeM","openChestM"];
+function applyControlPrefs(){
+ document.documentElement.style.setProperty("--mobile-control-scale",String(controlSettings.scale));
+ for(const id of controlEls){const el=$(id);if(!el)continue;const saved=localStorage.getItem("arenaPos_"+id);if(saved){try{const p=JSON.parse(saved);el.style.position="fixed";el.style.left=p.x+"px";el.style.top=p.y+"px";el.style.right="auto";el.style.bottom="auto";}catch(_){}}}
+}
+function saveControlPos(el){const r=el.getBoundingClientRect();localStorage.setItem("arenaPos_"+el.id,JSON.stringify({x:Math.round(r.left),y:Math.round(r.top)}));}
+function setArrangeMode(on){
+ controlSettings.arranging=on;document.body.classList.toggle("arrange-controls",on);
+ const b=$("arrangeControls");if(b)b.textContent=on?"DONE ARRANGING":"ARRANGE BUTTONS";
+}
+applyControlPrefs();
+$("mobileSettings")?.addEventListener("click",()=>{$("mobileSettingsPanel").classList.toggle("hide");});
+$("closeMobileSettings")?.addEventListener("click",()=>{$("mobileSettingsPanel").classList.add("hide");setArrangeMode(false);});
+$("arrangeControls")?.addEventListener("click",()=>setArrangeMode(!controlSettings.arranging));
+$("controlSize")?.addEventListener("input",e=>{controlSettings.scale=Number(e.target.value);localStorage.setItem("arenaControlScale",String(controlSettings.scale));applyControlPrefs();});
+$("resetControls")?.addEventListener("click",()=>{for(const id of controlEls){localStorage.removeItem("arenaPos_"+id);const el=$(id);if(el){el.style.position="";el.style.left="";el.style.top="";el.style.right="";el.style.bottom="";}}localStorage.removeItem("arenaControlScale");controlSettings.scale=1;$("controlSize").value="1";applyControlPrefs();setArrangeMode(false);});
+for(const id of controlEls){const el=$(id);if(!el)continue;let drag=null;
+ el.addEventListener("pointerdown",e=>{if(!controlSettings.arranging||e.pointerType!=="touch")return;e.preventDefault();e.stopImmediatePropagation();const r=el.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top};el.setPointerCapture?.(e.pointerId);},{capture:true});
+ el.addEventListener("pointermove",e=>{if(!drag||!controlSettings.arranging)return;e.preventDefault();const x=clamp(e.clientX-drag.dx,0,innerWidth-el.offsetWidth),y=clamp(e.clientY-drag.dy,0,innerHeight-el.offsetHeight);el.style.position="fixed";el.style.left=x+"px";el.style.top=y+"px";el.style.right="auto";el.style.bottom="auto";});
+ const finish=()=>{if(drag){saveControlPos(el);drag=null;}};el.addEventListener("pointerup",finish);el.addEventListener("pointercancel",finish);
+}
+\nlet st=$("stick"),nub=$("nub"),sid=null;st.addEventListener("pointerdown",e=>{sid=e.pointerId;st.setPointerCapture(sid);stickAt(e)});st.addEventListener("pointermove",e=>{if(e.pointerId===sid)stickAt(e)});function stickAt(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x=x/l*m;y=y/l*m}stick.set(x/m,y/m);nub.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stick.set(0,0);nub.style.transform="translate(0,0)"}st.addEventListener("pointerup",reset);st.addEventListener("pointercancel",reset);
