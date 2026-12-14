@@ -3,7 +3,7 @@ const app=express(),server=http.createServer(app),io=new Server(server);
 app.use(express.static(path.join(__dirname,"public")));
 const rooms=new Map(),clamp=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
 const spawns=[{x:-23,z:0,yaw:-Math.PI/2},{x:23,z:0,yaw:Math.PI/2}],code=()=>Math.random().toString(36).slice(2,6).toUpperCase();
-const chestSpots=[[-16,-15],[-10,-15],[-4,-15],[4,-15],[10,-15],[16,-15],[-16,15],[-10,15],[-4,15],[4,15],[10,15],[16,15],[-12,-4],[12,-4],[-12,4],[12,4],[0,-12],[0,12]];
+const chestSpots=[[-11,-7],[-7,-7],[-3,-7],[3,-7],[7,-7],[11,-7],[-11,7],[-7,7],[-3,7],[3,7],[7,7],[11,7],[-11,-2],[-11,2],[11,-2],[11,2],[-6,0],[6,0]];
 function resetChests(r){const spots=[...chestSpots];for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}r.chests=spots.slice(0,8).map((p,i)=>({id:"chest"+i,x:p[0],z:p[1],opened:false}));}
 const abilities=[
  {id:"vitality",name:"VITALITY",description:"+30 maximum HP this round"},
@@ -36,7 +36,7 @@ io.on("connection",s=>{
   if(!p||r.status!=="playing"||!d?.id)return;
   const chest=r.chests?.find(x=>x.id===d.id);
   if(!chest||chest.opened)return;
-  if(Math.hypot(p.x-chest.x,p.z-chest.z)>2.6)return;
+  if(Math.hypot(p.x-chest.x,p.z-chest.z)>3.2)return;
   chest.opened=true;
   const pirateToken=Math.random()<0.1;
   if(pirateToken){const opponent=[...r.players.values()].find(x=>x.id!==s.id);if(opponent)r.wins.set(opponent.id,(r.wins.get(opponent.id)||0)-1);}
