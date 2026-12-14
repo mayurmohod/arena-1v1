@@ -7,7 +7,7 @@ function addBox(x,y,z,sx,sy,sz,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(s
 function canvasTexture(base,accent,rx=1,ry=1){
  // Procedural dusty ground: irregular mineral grain and soft wind-swept variation,
  // deliberately avoiding the obvious tiled grid pattern of the earlier version.
- const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");
+ const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d");x.scale(2,2);
  x.fillStyle=base;x.fillRect(0,0,512,512);
  for(let i=0;i<17000;i++){
   const px=Math.random()*512,py=Math.random()*512,a=.018+Math.random()*.075;
@@ -23,7 +23,7 @@ function canvasTexture(base,accent,rx=1,ry=1){
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 function detailedSurfaceTexture(base, grout, rx=1, ry=1, kind="stone"){
- const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");
+ const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d");x.scale(2,2);
  x.fillStyle=base;x.fillRect(0,0,512,512);
  // Layered mottling gives plaster/stone a weathered, non-plastic surface.
  for(let i=0;i<26000;i++){
@@ -105,10 +105,11 @@ function addUltraEnvironmentDetail(){
 function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0xc9b99b);scene.fog=new THREE.Fog(0xc9b99b,78,175);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,260);
- renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance,powerPreference:"high-performance",precision:"highp"});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.96):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1.08:1.12;renderer.useLegacyLights=false;
- scene.add(new THREE.HemisphereLight(0xffe8cf,0x55505a,mobilePerformance?1.32:1.25));
- qualitySun=new THREE.DirectionalLight(0xffdfb5,mobilePerformance?3.15:3.0);qualitySun.position.set(-13,24,11);qualitySun.castShadow=!mobilePerformance;if(!mobilePerformance){qualitySun.shadow.mapSize.set(2048,2048);qualitySun.shadow.camera.left=-36;qualitySun.shadow.camera.right=36;qualitySun.shadow.camera.top=30;qualitySun.shadow.camera.bottom=-30;}scene.add(qualitySun);
- const fill=new THREE.DirectionalLight(0xd4dded,mobilePerformance?.88:.8);fill.position.set(12,8,-10);scene.add(fill);const skyBounce=new THREE.HemisphereLight(0xf3dfc0,0x74614b,.34);scene.add(skyBounce);applyGraphicsQuality(graphicsPreset);
+ renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance||graphicsPreset==="ultra",powerPreference:"high-performance",precision:"highp",stencil:false});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.96):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1.08:1.12;renderer.sortObjects=true;
+ scene.add(new THREE.HemisphereLight(0xffedda,0x514b46,mobilePerformance?1.18:1.05));
+ const ambientFill=new THREE.AmbientLight(0xffffff,mobilePerformance?.12:.16);scene.add(ambientFill);
+ qualitySun=new THREE.DirectionalLight(0xffe2bd,mobilePerformance?2.65:2.85);qualitySun.position.set(-16,28,13);qualitySun.castShadow=!mobilePerformance;qualitySun.shadow.bias=-0.00012;qualitySun.shadow.normalBias=.025;qualitySun.shadow.radius=3;if(!mobilePerformance){qualitySun.shadow.mapSize.set(2048,2048);qualitySun.shadow.camera.left=-28;qualitySun.shadow.camera.right=28;qualitySun.shadow.camera.top=24;qualitySun.shadow.camera.bottom=-24;}scene.add(qualitySun);
+ const fill=new THREE.DirectionalLight(0xc9d8e8,mobilePerformance?.48:.58);fill.position.set(12,8,-10);scene.add(fill);const skyFill=new THREE.DirectionalLight(0xffe8cc,.22);skyFill.position.set(0,12,18);scene.add(skyFill);applyGraphicsQuality(graphicsPreset);
  const sandstone=material(0xc6b18c,.98),sandLight=material(0xd8c7a5,.96),sandDark=material(0x927c5e,.98),wood=material(0x755638,.92),woodEdge=material(0x4b3826,.9),metal=material(0x454b49,.72,.35),paint=material(0xa95d45,.9),cloth=material(0x8c8065,.98);
  const stoneTex=detailedSurfaceTexture("#c6b18c","rgba(91,70,47,.20)",1.4,1.2,"stone");
  const lightStoneTex=detailedSurfaceTexture("#d8c7a5","rgba(112,88,59,.18)",1.4,1.2,"stone");
@@ -125,7 +126,7 @@ function build(){
  // without raising render resolution or enabling expensive mobile shadows.
  const textureAnisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  for(const tex of [stoneTex,lightStoneTex,darkStoneTex,woodTex,sandTex,tileTex])tex.anisotropy=textureAnisotropy;
- const floorMat=new THREE.MeshStandardMaterial({color:0xb5a995,map:tileTex,roughness:.94,bumpMap:mobilePerformance?null:sandTex,bumpScale:mobilePerformance?0:.035});
+ const floorMat=new THREE.MeshStandardMaterial({color:0xb5a995,map:tileTex,roughness:.94,bumpMap:mobilePerformance?null:sandTex,bumpScale:mobilePerformance?0:.055});
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(56,42),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  // Dusty desert courtyard: warm sandstone walls, connected rooftops, towers and a distant domed landmark.
  const wall=(x,z,w,h,d=0.65,y=h/2,mat=sandstone)=>addBox(x,y,z,w,h,d,mat);
@@ -208,10 +209,9 @@ function build(){
    solidBoxes.push({minX:x+(i-1)*.7-.55,maxX:x+(i-1)*.7+.55,minZ:z-.4,maxZ:z+.4,bottom:0,top:.62});
  }
  // Warm desert lighting is configured above.
- addUltraEnvironmentDetail();
  // Painted site markings.
  const siteMark=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({color:0xb95f43,side:THREE.DoubleSide}));siteMark.rotation.x=-Math.PI/2;siteMark.position.set(-9,.025,-6);scene.add(siteMark);
- makeEnemy();makeGun();makeKnife();clock=new THREE.Clock();
+ makeEnemy(localStorage.getItem("arenaEquipped")||"tung");makeGun();makeKnife();clock=new THREE.Clock();
  addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")jump();if(e.code==="KeyE")tryOpenChest();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
  renderer.domElement.addEventListener("click",()=>{if(!matchMedia("(pointer:coarse)").matches)renderer.domElement.requestPointerLock?.()});renderer.domElement.addEventListener("mousedown",e=>{if(e.button===0){e.preventDefault();startFiring()}});
  addEventListener("mouseup",e=>{if(e.button===0)stopFiring()});
@@ -252,37 +252,59 @@ function makeCapsule(radius,length,mat){
  }
  return group;
 }
-function makeEnemy(){
- // Tung Tung Tung Sahur-inspired wooden log mascot, based on the user's reference image.
+function makeEnemy(characterId="tung"){
+ if(enemy){scene.remove(enemy);enemy.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
  enemy=new THREE.Group();
- const wood=material(0xb96b27,.72),woodLight=material(0xd18a3d,.68),woodDark=material(0x75401f,.82),white=material(0xfff5e8,.28),iris=material(0x8b3e18,.3),pupil=material(0x160d09,.18),mustache=material(0x4a2415,.9);
- const torso=new THREE.Mesh(new THREE.CylinderGeometry(.34,.39,1.08,18),wood);torso.position.y=1.05;torso.castShadow=true;torso.receiveShadow=true;enemy.add(torso);
- const head=new THREE.Mesh(new THREE.CylinderGeometry(.31,.34,.68,20),woodLight);head.position.set(0,1.88,0);head.castShadow=true;enemy.add(head);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(.31,20,12,0,Math.PI*2,0,Math.PI/2),woodLight);crown.position.y=2.22;enemy.add(crown);
- for(let x of [-.19,.19]){const grain=new THREE.Mesh(new THREE.BoxGeometry(.025,.72,.012),woodDark);grain.position.set(x,1.12,-.365);grain.rotation.z=x*.35;enemy.add(grain);}
- for(const x of [-.125,.125]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),white);eye.scale.set(1,.98,.55);eye.position.set(x,1.98,-.292);enemy.add(eye);
-  const irisMesh=new THREE.Mesh(new THREE.SphereGeometry(.061,14,10),iris);irisMesh.scale.z=.55;irisMesh.position.set(x,1.975,-.35);enemy.add(irisMesh);
-  const pupilMesh=new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),pupil);pupilMesh.scale.z=.5;pupilMesh.position.set(x,1.975,-.378);enemy.add(pupilMesh);
-  const glint=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),white);glint.position.set(x-.018,2.005,-.388);enemy.add(glint);
-  const brow=new THREE.Mesh(new THREE.BoxGeometry(.18,.035,.035),woodDark);brow.position.set(x,2.105,-.315);brow.rotation.z=x>0?-.12:.12;enemy.add(brow);
+ const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;enemy.add(o);return o;};
+ const skin=mat(0xc98e68),darkSkin=mat(0x9d674e),black=mat(0x171515),white=mat(0xf6eee1),eye=mat(0x201714),jacket=mat(0x202b38),shirt=mat(0xe9e4d9),gold=mat(0xb58b43,.4,.65),hair=mat(0x29221d),hairLight=mat(0xd7c19a),red=mat(0x9d2525),wood=mat(0xb96b27),woodLight=mat(0xd18a3d),woodDark=mat(0x75401f);
+ if(characterId==="tung"){
+  const torso=add(new THREE.CylinderGeometry(.34,.39,1.08,18),wood,0,1.05,0);const head=add(new THREE.CylinderGeometry(.31,.34,.68,20),woodLight,0,1.88,0);add(new THREE.SphereGeometry(.31,20,12,0,Math.PI*2,0,Math.PI/2),woodLight,0,2.22,0);
+  for(let x of [-.19,.19]){add(new THREE.BoxGeometry(.025,.72,.012),woodDark,x,1.12,-.365).rotation.z=x*.35;add(new THREE.SphereGeometry(.105,16,12),white,x,1.98,-.292,1,.98,.55);add(new THREE.SphereGeometry(.061,14,10),mat(0x8b3e18),x,1.975,-.35,1,1,.55);add(new THREE.SphereGeometry(.032,12,10),eye,x,1.975,-.378,1,1,.5);}
+  for(const side of [-1,1]){add(new THREE.CylinderGeometry(.085,.105,.62,12),woodLight,side*.43,1.18,-.015).rotation.z=side*.42;add(new THREE.SphereGeometry(.105,12,10),wood,side*.49,.91,-.12);add(new THREE.CylinderGeometry(.105,.12,.62,12),wood,side*.19,.38,.015).rotation.z=side*.1;add(new THREE.SphereGeometry(.14,12,8),woodLight,side*.2,.095,-.09,1.35,.55,1.8);}
+ }else{
+  const isModi=characterId==="modi",isTrump=characterId==="trump",isBallerina=characterId==="ballerina";
+  const coat=isModi?mat(0x263d32):isTrump?mat(0x202b43):isBallerina?mat(0xe6a8c5):mat(0x24262b);
+  const hairMat=isModi?mat(0xeeeeea):isTrump?hairLight:isBallerina?mat(0x3a2018):mat(0x211c1b);
+  const shirtMat=isBallerina?mat(0xfff0f5):shirt;
+  add(new THREE.CylinderGeometry(.38,.43,1.02,18),coat,0,1.05,0);
+  add(new THREE.BoxGeometry(.22,.9,.035),shirtMat,0,1.08,-.39);
+  if(!isBallerina){const tie=add(new THREE.BoxGeometry(.105,.57,.045),isTrump?red:isModi?mat(0xb38b55):mat(0x7c1e27),0,1.12,-.425);tie.rotation.z=.02;}
+  add(new THREE.CylinderGeometry(.12,.13,.22,12),skin,0,1.66,0);
+  add(new THREE.SphereGeometry(.34,24,18),skin,0,2.02,-.015,1,.98,.9);
+  // Face features are real 3D meshes, not emoji or flat icons.
+  for(const x of [-.13,.13]){add(new THREE.SphereGeometry(.045,12,8),white,x,2.07,-.307,1,.8,.5);add(new THREE.SphereGeometry(.022,10,8),eye,x,2.065,-.337,1,1,.45);add(new THREE.BoxGeometry(.12,.025,.035),hairMat,x,2.145,-.30,1,1,1);}
+  add(new THREE.SphereGeometry(.055,10,8),darkSkin,0,1.99,-.34,.8,1,.75);
+  add(new THREE.BoxGeometry(.17,.025,.025),darkSkin,0,1.91,-.326);
+  if(isModi){add(new THREE.SphereGeometry(.26,18,12),hairMat,0,1.83,-.02,1,.58,.88);add(new THREE.SphereGeometry(.36,18,10),hairMat,0,2.25,.005,1,.28,.92);}
+  else if(isTrump){add(new THREE.SphereGeometry(.35,20,12),hairMat,0,2.25,.005,1,.36,1);add(new THREE.SphereGeometry(.19,14,10),hairMat,.2,2.19,-.12,1,.55,1);}
+  else if(isBallerina){add(new THREE.SphereGeometry(.13,14,10),hairMat,0,2.38,.02);add(new THREE.SphereGeometry(.10,12,8),hairMat,-.23,2.2,0);add(new THREE.SphereGeometry(.10,12,8),hairMat,.23,2.2,0);add(new THREE.SphereGeometry(.43,16,10),mat(0xf3c4d7),0,.91,0,1,.3,1);}
+  else{add(new THREE.SphereGeometry(.35,18,10),hairMat,0,2.24,.01,1,.34,1);add(new THREE.SphereGeometry(.22,16,10),hairMat,0,1.83,-.03,1,.45,.9);}
+  for(const side of [-1,1]){add(new THREE.CylinderGeometry(.085,.105,.62,12),coat,side*.43,1.18,-.015).rotation.z=side*.42;add(new THREE.SphereGeometry(.105,12,10),skin,side*.49,.91,-.12);add(new THREE.CylinderGeometry(.105,.12,.62,12),mat(0x262626),side*.19,.38,.015).rotation.z=side*.1;add(new THREE.SphereGeometry(.14,12,8),mat(0x171717),side*.2,.095,-.09,1.35,.55,1.8);}
+  if(characterId==="modi"||characterId==="trump"||characterId==="epstein"){
+   const portraits={
+    modi:"https://upload.wikimedia.org/wikipedia/commons/c/c4/Official_Photograph_of_Prime_Minister_Narendra_Modi_Portrait.png",
+    trump:"https://upload.wikimedia.org/wikipedia/commons/5/52/President-Donald-Trump-Official-Presidential-Portrait.png",
+    epstein:"https://upload.wikimedia.org/wikipedia/commons/0/0e/Federal_Bureau_of_Prisons_Photograph_of_Jeffrey_Epstein.png"
+   };
+   const portraitTexture=new THREE.TextureLoader().load(portraits[characterId]);portraitTexture.colorSpace=THREE.SRGBColorSpace;
+   const portrait=new THREE.Mesh(new THREE.PlaneGeometry(.48,.57),new THREE.MeshBasicMaterial({map:portraitTexture,side:THREE.DoubleSide}));
+   portrait.position.set(0,2.02,-.337);portrait.rotation.y=Math.PI;portrait.renderOrder=3;enemy.add(portrait);
+  }
+  if(isModi){for(let i=0;i<5;i++)add(new THREE.SphereGeometry(.035,8,6),mat(0xeeeeea),-.14+i*.07,1.82,-.31);}
  }
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),wood);nose.position.set(0,1.86,-.34);enemy.add(nose);
- for(const side of [-1,1]){const lobe=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),mustache);lobe.scale.set(1,.48,.42);lobe.position.set(side*.085,1.81,-.355);lobe.rotation.z=side*.18;enemy.add(lobe);}
- const smile=new THREE.Mesh(new THREE.TorusGeometry(.075,.012,6,16,Math.PI),woodDark);smile.position.set(0,1.765,-.374);smile.rotation.z=Math.PI;enemy.add(smile);
- for(const side of [-1,1]){
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.62,12),woodLight);arm.position.set(side*.43,1.18,-.015);arm.rotation.z=side*.42;enemy.add(arm);
-  const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),wood);hand.position.set(side*.49,.91,-.12);enemy.add(hand);
-  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.62,12),wood);leg.position.set(side*.19,.38,.015);leg.rotation.z=side*.10;enemy.add(leg);
-  const foot=new THREE.Mesh(new THREE.SphereGeometry(.14,12,8),woodLight);foot.scale.set(1.35,.55,1.8);foot.position.set(side*.2,.095,-.09);enemy.add(foot);
- }
- const club=new THREE.Group();
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.085,1.12,12),woodDark);shaft.position.y=.56;club.add(shaft);
- const clubHead=new THREE.Mesh(new THREE.CylinderGeometry(.12,.075,.34,12),woodLight);clubHead.position.y=1.19;club.add(clubHead);
- const band=new THREE.Mesh(new THREE.TorusGeometry(.083,.018,6,12),wood);band.position.y=.29;club.add(band);
- club.position.set(-.42,.63,-.42);club.rotation.z=-.48;club.rotation.x=-.18;enemy.add(club);
- scene.add(enemy);
+ enemy.userData.character=characterId;scene.add(enemy);
 }
+function setEnemyCharacter(characterId){
+ const valid=["tung","ballerina","modi","epstein","trump"].includes(String(characterId).toLowerCase())?String(characterId).toLowerCase():"tung";
+ if(enemy?.userData.character===valid)return;
+ const oldPos=enemy?.position.clone()||new THREE.Vector3();
+ const oldRot=enemy?.rotation.y||0;
+ const wasVisible=enemy?.visible??true;
+ makeEnemy(valid);
+ enemy.position.copy(oldPos);enemy.rotation.y=oldRot;enemy.visible=wasVisible;
+}
+
 function makeGun(){
  gun=new THREE.Group();const black=material(0x171d22,.32,.72),steel=material(0x65727a,.27,.85),poly=material(0x343c3d,.78),rubber=material(0x111719,.95),glass=new THREE.MeshStandardMaterial({color:0x244f5a,metalness:.7,roughness:.12});
  const receiver=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.62),black);gun.add(receiver);const upper=new THREE.Mesh(new THREE.BoxGeometry(.19,.08,.72),steel);upper.position.set(0,.13,-.18);gun.add(upper);
@@ -421,7 +443,7 @@ function shotFeedback(didHit){
  shotFeedbackTimer=setTimeout(()=>{reticle.classList.remove("confirmed");marker.classList.add("hide");},didHit?420:90);
 }
 function enter(d){
- room=d.code;me=socket.id;playing=false;over=false;foe=null;
+ room=d.code;me=socket.id;playing=false;over=false;foe=null;const selectedCharacter=localStorage.getItem("arenaEquipped")||"tung";socket.emit("setCharacter",{character:selectedCharacter});
  $("menu").classList.add("hide");$("hud").classList.add("hide");$("lobby").classList.remove("hide");
  $("lobbyCode").textContent=room;
  $("lobbyStatus").textContent=(d.players&&d.players.length>=2)?"Opponent found! Starting match...":"Waiting for another player to join...";
@@ -453,20 +475,20 @@ function applyGraphicsQuality(preset){
  if(!renderer)return;
  const dpr=Math.min(window.devicePixelRatio||1,2);
  const profiles={
-  auto:{scale:mobilePerformance?Math.min(dpr,.96):Math.min(dpr,1.6),shadows:!mobilePerformance,shadowSize:1024,exposure:mobilePerformance?1.08:1.12,adaptive:mobilePerformance},
-  performance:{scale:Math.min(dpr,.72),shadows:false,shadowSize:512,exposure:1.06,adaptive:false},
-  balanced:{scale:Math.min(dpr,1.0),shadows:false,shadowSize:1024,exposure:1.08,adaptive:false},
-  high:{scale:Math.min(dpr,mobilePerformance?1.0:1.5),shadows:true,shadowSize:2048,exposure:1.12,adaptive:false},
-  ultra:{scale:Math.min(dpr,mobilePerformance?1.35:2.0),shadows:true,shadowSize:4096,exposure:1.16,adaptive:false}
+  auto:{scale:mobilePerformance?Math.min(dpr,.96):Math.min(dpr,1.6),shadows:!mobilePerformance,shadowSize:1024,exposure:mobilePerformance?1.08:1.08,adaptive:mobilePerformance},
+  performance:{scale:Math.min(dpr,.72),shadows:false,shadowSize:512,exposure:1.04,adaptive:false},
+  balanced:{scale:Math.min(dpr,1.0),shadows:false,shadowSize:1024,exposure:1.06,adaptive:false},
+  high:{scale:Math.min(dpr,1.4),shadows:true,shadowSize:2048,exposure:1.04,adaptive:false},
+  ultra:{scale:Math.min(dpr,2.0),shadows:true,shadowSize:4096,exposure:1.0,adaptive:false}
  };
  const q=profiles[graphicsPreset]||profiles.auto;
  mobileScale=q.scale;
  renderer.setPixelRatio(mobileScale);renderer.setSize(innerWidth,innerHeight,false);
  renderer.shadowMap.enabled=q.shadows;
- if(qualitySun){qualitySun.castShadow=q.shadows;qualitySun.shadow.mapSize.set(q.shadowSize,q.shadowSize);qualitySun.shadow.camera.left=-36;qualitySun.shadow.camera.right=36;qualitySun.shadow.camera.top=30;qualitySun.shadow.camera.bottom=-30;qualitySun.shadow.bias=-0.00012;qualitySun.shadow.normalBias=0.025;qualitySun.shadow.radius=graphicsPreset==="ultra"?4:2;qualitySun.shadow.needsUpdate=true;}
+ if(qualitySun){qualitySun.castShadow=q.shadows;qualitySun.shadow.mapSize.set(q.shadowSize,q.shadowSize);qualitySun.shadow.camera.left=graphicsPreset==="ultra"?-24:-28;qualitySun.shadow.camera.right=graphicsPreset==="ultra"?24:28;qualitySun.shadow.camera.top=graphicsPreset==="ultra"?21:24;qualitySun.shadow.camera.bottom=graphicsPreset==="ultra"?-21:-24;qualitySun.shadow.camera.near=.5;qualitySun.shadow.camera.far=75;qualitySun.shadow.camera.updateProjectionMatrix();qualitySun.shadow.needsUpdate=true;}
  renderer.toneMappingExposure=q.exposure;
- scene?.traverse?.(o=>{const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);for(const m of mats){for(const key of ["map","normalMap","roughnessMap","bumpMap"]){const t=m[key];if(t&&"anisotropy" in t)t.anisotropy=graphicsPreset==="ultra"?Math.min(renderer.capabilities.getMaxAnisotropy(),8):graphicsPreset==="high"?Math.min(renderer.capabilities.getMaxAnisotropy(),4):1;}}});
- if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+ scene?.traverse?.(o=>{const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);for(const m of mats){for(const key of ["map","normalMap","roughnessMap","bumpMap"]){const t=m[key];if(t&&"anisotropy" in t)t.anisotropy=graphicsPreset==="ultra"?Math.min(renderer.capabilities.getMaxAnisotropy(),16):graphicsPreset==="high"?Math.min(renderer.capabilities.getMaxAnisotropy(),4):1;}}});
+ if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;
 }
 window.addEventListener("arenaGraphicsQuality",e=>applyGraphicsQuality(e.detail));
 function animate(){requestAnimationFrame(animate);if(!renderer)return;const rawDt=clock.getDelta();let dt=Math.min(rawDt,.05);if(mobilePerformance&&graphicsPreset==="auto"){mobileFrameCost+=rawDt;mobileFrameSamples++;if(performance.now()-mobileQualityCheck>1800&&mobileFrameSamples>20){const avg=mobileFrameCost/mobileFrameSamples;let next=mobileScale;if(avg>.022)next=Math.max(.60,mobileScale-.08);else if(avg<.017)next=Math.min(Math.min(devicePixelRatio,1.0),mobileScale+.035);if(Math.abs(next-mobileScale)>.015){mobileScale=next;renderer.setPixelRatio(mobileScale);renderer.setSize(innerWidth,innerHeight,false)}mobileFrameCost=0;mobileFrameSamples=0;mobileQualityCheck=performance.now();}}if(playing&&!over)move(dt);
@@ -545,7 +567,7 @@ function roundStart(d){
  $("abilityPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");playing=true;over=false;crouched=false;$("crouchM").classList.remove("active");$("crouchM").textContent="CROUCH";
  let a=d.players.find(p=>p.id===me),b=d.players.find(p=>p.id!==me);
  if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;activeDebuff=a.debuff||null;if(activeDebuff==="fragile")maxHp=170;health(me,maxHp);}
- if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
+ if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){setEnemyCharacter(b.character||"tung");enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
  $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=Math.max(0,120+(a?.extraAmmo||0)-(activeDebuff==="ammoTax"?15:0));activeWeapon=activeDebuff==="knifeOnly"?"knife":"rifle";if(gun)gun.visible=activeWeapon==="rifle";if(knife)knife.visible=activeWeapon==="knife";$("am").parentElement.querySelector("small").textContent=activeWeapon==="knife"?"TACTICAL KNIFE":"ASSAULT RIFLE";updateAmmo();toast(activeDebuff?"OPPONENT DEBUFF: "+activeDebuff.replace(/[A-Z]/g,m=>" "+m).toUpperCase():"ROUND "+d.round+" — FIGHT!");
 }
 function updateAppViewport(){const h=window.visualViewport?.height||window.innerHeight;document.documentElement.style.setProperty("--app-height",`${Math.round(h)}px`);}
@@ -558,7 +580,7 @@ async function requestMobileLandscape(){
 }
 $("create").onclick=()=>{requestMobileLandscape();socket.emit("createRoom",{},r=>r.ok?enter(r):$("status").textContent=r.message)};
 $("join").onclick=()=>{requestMobileLandscape();socket.emit("joinRoom",$("code").value,r=>r.ok?enter(r):$("status").textContent=r.message)};
-socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b)}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
+socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b);if(enemy)setEnemyCharacter(b.character||"tung")}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
 socket.on("abilityDraft",showAbilityChoices);socket.on("debuffDraft",showDebuffChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
 socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){shotFeedback(true);if(d.headshot)toast("HEADSHOT! -"+d.damage)}if(d.targetId===me){damageFlash();toast("-"+d.damage+" HP")}});
 socket.on("knifeHit",d=>{if(d.attackerId===me){if(d.hit){shotFeedback(true);toast("KNIFE HIT - 55 DAMAGE")}else toast("OUT OF RANGE")}});socket.on("shotFired",d=>{if(d.shooterId===me){shotFeedback(!!d.hit);if(d.hit&&foe){const p=remoteTarget||remote;bloodBurst({x:p.x,y:1.25,z:p.z});}return;}const o=new THREE.Vector3(d.origin.x,d.origin.y,d.origin.z),v=new THREE.Vector3(d.dir.x,d.dir.y,d.dir.z);bulletTracer(o,v,34,0xff8b45);bulletImpact(o,v)});
