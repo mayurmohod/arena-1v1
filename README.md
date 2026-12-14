@@ -1,58 +1,11 @@
-# ARENA 1v1 — V3 Graphics Update
+# ARENA 1v1 V5.40
 
-A stylized competitive first-person shooter prototype. The visual direction takes broad inspiration from the readable, colorful tactical arenas and fast FPS presentation of Roblox RIVALS, while using original procedural geometry and no RIVALS assets.
+## Main menu fixes
+- Fixed tab switching so Settings, Shop, Locker and Account panels become visible.
+- Settings includes a mobile control layout editor. Enable customization, open a match, drag the touch controls, then save. Positions are stored locally in that browser/device; reset restores defaults.
+- Locker lists all characters unlocked in the current browser and indicates the equipped character.
+- Shop crate buttons play a CS-style spinning character reel before revealing the reward.
+- Character drop odds remain Ballerina Cappuccina 40%, Modi 30%, Suit Boss 20%, Trump 10%.
+- Existing local browser coin and inventory storage remains local; no shared account/cloud inventory has been added.
 
-## Visual improvements in V3
-- Industrial arena with wall panels, support columns, overhead beams and lighting
-- More cover variety: cargo crates, barricades, barrels and sandbags
-- Textured floor, color grading, shadows, fog and improved lighting
-- More detailed first-person assault rifle with optic, rails, magazine, muzzle and arms
-- More detailed opponent soldier silhouette with helmet, vest, pouches, backpack, arms and boots
-
-## Gameplay
-- First-person camera, mouse aim, WASD movement, sprint and jump
-- Room-code multiplayer with Socket.IO
-- Server-side hitscan damage: 34 per hit, 100 HP
-- Ammo and reload, health bars, hit markers, first-to-five rounds
-- Basic mobile joystick, swipe aiming and action buttons
-
-## Run locally
-1. Extract this ZIP.
-2. Open Command Prompt in this folder.
-3. Run `npm install`.
-4. Run `npm start`.
-5. Open `http://localhost:3000`.
-
-For two local players, open a second browser window and join the room code. Keep the server terminal running.
-
-## Notes
-This is still a browser prototype, not a finished RIVALS-quality game. Models are procedural low-poly geometry rather than custom rigged art assets. Next major visual step is importing optimized character, weapon and environment models, then adding animations, recoil, hit reactions, particles and sound. Competitive networking still needs authoritative movement, obstacle-aware server hit validation, lag compensation and anti-cheat before public release.
-
-
-## V3.2 gameplay update
-- Player health increased to 200 HP.
-- Body shots deal 30 damage.
-- Headshots deal 80 damage and are identified separately in damage events.
-- Jump is available with Space on PC and the JUMP button on mobile.
-
-
-## V3.3 smooth mechanics update
-- Ground movement now accelerates and decelerates instead of snapping instantly to full speed.
-- Sprint has a higher top speed.
-- Jump now changes the actual camera eye height, with gravity and landing, rather than being visually cancelled each frame.
-- Air control is reduced compared with ground control.
-- Rifle recoil now kicks and smoothly settles, with a muzzle flash.
-- Weapon bob responds to movement speed.
-- Remote opponent positions are interpolated toward their latest network updates to reduce visible snapping.
-- Desktop firing is triggered by left mouse button; mobile uses the FIRE button.
-
-This is still a prototype. Movement is client-simulated and transmitted to the server; authoritative movement, lag compensation, obstacle-aware hit validation and robust anti-cheat remain future work. Test on both desktop and mobile because input feel depends on device and frame rate.
-
-
-V5.1 controls: Press C to toggle crouch on desktop, or use the CROUCH button on mobile. Crouching lowers the camera, slows movement, and reduces rifle recoil. Rifle fire now has an original tactical-FPS-style vertical and slight horizontal recoil pattern; crouching makes it easier to control.
-
-V5.2 map update: expanded arena floor and outer play space, added flank lanes and extra cover, moved spawn points to opposite ends behind sight blockers so opponents are not visible at round start.
-
-
-## V5.30 — Pirate chests restored
-Eight randomized pirate chests spawn each round. Players can open a nearby chest with E on desktop or the OPEN CHEST touch button on mobile. Each chest can be opened once, and each opening has a 1-in-10 chance to award a Pirate Token that removes one round win from the opponent (score cannot go below zero).
+Upload the contents of `arena_fps_v3` to the repository root.
