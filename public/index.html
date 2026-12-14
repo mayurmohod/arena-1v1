@@ -10,7 +10,15 @@
  <p id="controlEditStatus" class="mainNote">Enable customization, open a match, then drag the controls. Tap SAVE when finished.</p>
  <button id="saveMobileControls" class="secondaryMenuBtn">SAVE POSITIONS</button></div>
  <div class="settingsGroup"><b>GAMEPLAY</b><p class="mainNote">Landscape mode recommended. Left joystick moves; swipe the right side to aim. Hold FIRE while moving.</p></div></section>
- <section class="mainPanel" id="mainShopPanel"><h2>BRAINROT CRATES</h2><p>Unlock playable characters. Every crate uses the same character drop chances.</p><div class="crateGrid"><div class="crateCard"><span class="crateIcon">📦</span><b>SUPPLY CRATE</b><small>100 coins</small><button data-crate="supply">SPIN & OPEN</button></div><div class="crateCard"><span class="crateIcon">🧰</span><b>TACTICAL CRATE</b><small>250 coins</small><button data-crate="tactical">SPIN & OPEN</button></div><div class="crateCard"><span class="crateIcon">💎</span><b>ELITE CRATE</b><small>500 coins</small><button data-crate="elite">SPIN & OPEN</button></div></div><div id="crateResult" class="crateResult" hidden></div><div class="mainNote">Drop chances: Ballerina Cappuccina 40% · Modi 30% · Suit Boss 20% · Trump 10%. Virtual coins only; no real-money purchases or cash-out.</div></section>
+ <section class="mainPanel" id="mainShopPanel"><h2>CHARACTER PRIZE WHEEL</h2>
+ <p>Spin the wheel to win a playable Brainrot character.</p>
+ <div class="prizeWheelWrap"><div class="wheelPointer">▼</div><div id="characterWheel" class="characterWheel">
+  <div class="wheelItem">☕<small>BALLERINA</small></div><div class="wheelItem">🧡<small>MODI</small></div><div class="wheelItem">🕴️<small>SUIT BOSS</small></div><div class="wheelItem">🇺🇸<small>TRUMP</small></div>
+ </div></div>
+ <div class="wheelOdds">Ballerina 40% · Modi 30% · Suit Boss 20% · Trump 10%</div>
+ <button id="spinCharacterWheel" class="spinWheelButton">SPIN & OPEN · 100 COINS</button>
+ <div id="crateResult" class="crateResult" hidden></div>
+ <div class="mainNote">Duplicates refund 25 coins. Virtual coins only.</div></section>
  <section class="mainPanel" id="mainLockerPanel"><h2>CHARACTER LOCKER</h2><p id="lockerItems">TUNG TUNG SAHUR — DEFAULT</p><div id="characterChoices" class="characterChoices"></div></section>
  <section class="mainPanel" id="mainAccountPanel"><h2>PLAYER ACCOUNT</h2><p>Guest player · Progress stored on this browser.</p><p class="mainNote">Account sign-in and cloud inventory are not connected yet.</p></section>
 </div>
@@ -31,32 +39,32 @@
  const $=id=>document.getElementById(id);let coins=Number(localStorage.getItem('arenaCoins')||500);let unlocked=JSON.parse(localStorage.getItem('arenaCharacters')||'["tung"]');let equipped=localStorage.getItem('arenaEquipped')||'tung';
  const chars=[{id:'ballerina',name:'Ballerina Cappuccina',chance:40,emoji:'☕'},{id:'modi',name:'Modi',chance:30,emoji:'🧡'},{id:'suitboss',name:'Suit Boss',chance:20,emoji:'🕴️'},{id:'trump',name:'Trump',chance:10,emoji:'🇺🇸'}];
  const paint=()=>{$('coinBalance').textContent=coins;$('lockerItems').textContent='EQUIPPED: '+(({tung:'TUNG TUNG SAHUR',ballerina:'BALLERINA CAPPUCCINA',modi:'MODI',suitboss:'SUIT BOSS',trump:'TRUMP'})[equipped]||'TUNG TUNG SAHUR');$('characterChoices').innerHTML=[{id:'tung',name:'Tung Tung Sahur',emoji:'🪵'},...chars].filter(c=>unlocked.includes(c.id)).map(c=>`<div class="characterCard"><span>${c.emoji}</span><b>${c.name}</b><button data-equip="${c.id}" ${equipped===c.id?'disabled':''}>${equipped===c.id?'EQUIPPED':'EQUIP'}</button></div>`).join('');document.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{equipped=b.dataset.equip;localStorage.setItem('arenaEquipped',equipped);paint();});};paint();
- document.querySelectorAll('.mainNav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.mainNav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.mainContent,.mainPanel').forEach(x=>{x.style.display='';x.classList.remove('active')});const tab=b.dataset.tab;if(tab==='play')$('mainPlayPanel').style.display='flex';else $('main'+tab[0].toUpperCase()+tab.slice(1)+'Panel').classList.add('active');}));
+ document.querySelectorAll('.mainNav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.mainNav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.mainContent,.mainPanel').forEach(x=>{x.style.display='none';x.classList.remove('active')});const tab=b.dataset.tab;if(tab==='play')$('mainPlayPanel').style.display='flex';else $('main'+tab[0].toUpperCase()+tab.slice(1)+'Panel').style.display='block';}));
  const showMatch=()=>{$('mainMenu').classList.add('hide');$('menu').classList.remove('hide');if(localStorage.getItem('arenaControlEdit')==='1'){$('controlEditSave').classList.remove('hide');$('mobile').classList.add('controlEditing');}};$('mainPlayButton').onclick=showMatch;$('mainPrivate').onclick=showMatch;$('mainQueue').onclick=showMatch;
- const spinPool=[...chars,...chars,...chars,{id:'tung',name:'Tung Tung Sahur',chance:0,emoji:'🪵'}];
- document.querySelectorAll('[data-crate]').forEach(b=>b.onclick=()=>{
-  const costs={supply:100,tactical:250,elite:500},cost=costs[b.dataset.crate];
-  if(coins<cost){$('crateResult').hidden=false;$('crateResult').textContent='NOT ENOUGH COINS';return;}
-  coins-=cost;localStorage.setItem('arenaCoins',coins);paint();
-  document.querySelectorAll('[data-crate]').forEach(x=>x.disabled=true);
-  const result=$('crateResult');result.hidden=false;result.classList.add('crateSpin');
+ const spinPool=[...chars,...chars,...chars];
+ $('spinCharacterWheel').onclick=()=>{
+  const cost=100,result=$('crateResult'),wheel=$('characterWheel'),btn=$('spinCharacterWheel');
+  if(coins<cost){result.hidden=false;result.textContent='NOT ENOUGH COINS';return;}
+  coins-=cost;localStorage.setItem('arenaCoins',coins);paint();btn.disabled=true;result.hidden=true;
+  wheel.classList.remove('wheelSpin');void wheel.offsetWidth;wheel.classList.add('wheelSpin');
   let ticks=0;const reel=setInterval(()=>{
    const c=spinPool[Math.floor(Math.random()*spinPool.length)];
-   result.innerHTML=`<div class="spinLabel">CRATE ROLLING…</div><div class="spinCharacter">${c.emoji}</div><b>${c.name.toUpperCase()}</b>`;
+   wheel.innerHTML=`<div class="wheelItem">${c.emoji}<small>${c.name.toUpperCase()}</small></div>`;
    ticks++;
-   if(ticks>=22){
+   if(ticks>=24){
     clearInterval(reel);
     const roll=Math.random()*100;let cumulative=0;
     const reward=chars.find(c=>(cumulative+=c.chance)>roll);
     const duplicate=unlocked.includes(reward.id);
     if(!duplicate){unlocked.push(reward.id);localStorage.setItem('arenaCharacters',JSON.stringify(unlocked));}
-    else{coins+=Math.round(cost*.25);localStorage.setItem('arenaCoins',coins);}
-    paint();result.classList.remove('crateSpin');
-    result.innerHTML=`<div class="crateBurst">📦 CRATE OPENED</div><div class="spinCharacter">${reward.emoji}</div><b>${duplicate?'DUPLICATE: ': 'NEW CHARACTER: '}${reward.name.toUpperCase()}</b><div class="mainNote">${duplicate?`+${Math.round(cost*.25)} coins refunded`:'Character added to your Locker!'}</div>`;
-    document.querySelectorAll('[data-crate]').forEach(x=>x.disabled=false);
+    else{coins+=25;localStorage.setItem('arenaCoins',coins);}
+    paint();wheel.classList.remove('wheelSpin');
+    wheel.innerHTML=`<div class="wheelItem wheelWinner">${reward.emoji}<small>${reward.name.toUpperCase()}</small></div>`;
+    result.hidden=false;result.innerHTML=`<div class="crateBurst">🎉 ${duplicate?'DUPLICATE REWARD':'YOU UNLOCKED'}</div><b>${reward.name.toUpperCase()}</b><div class="mainNote">${duplicate?'+25 COINS REFUNDED':'Character added to your Locker!'}</div>`;
+    btn.disabled=false;
    }
-  },95);
- });
+  },110);
+ };
  const controlIds=['stick','fire','jump','knifeM','crouchM','openChestM'];
  const applyControlPositions=()=>controlIds.forEach(id=>{const el=$(id),v=JSON.parse(localStorage.getItem('arenaCtrl_'+id)||'null');if(el&&v){el.style.setProperty('position','fixed','important');el.style.setProperty('left',v.x+'%','important');el.style.setProperty('top',v.y+'%','important');el.style.setProperty('right','auto','important');el.style.setProperty('bottom','auto','important');}});
  applyControlPositions();

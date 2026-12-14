@@ -324,3 +324,17 @@ canvas{touch-action:none;-webkit-user-select:none;user-select:none}
 
 #controlEditSave{position:fixed;z-index:1200;top:42px;left:50%;transform:translateX(-50%);padding:10px 14px;background:#e6aa4b;color:#201506;border:2px solid #fff2c8;box-shadow:0 3px 14px #000b}
 #mobile.controlEditing{z-index:1100}
+
+/* V5.41 single character prize wheel */
+.prizeWheelWrap{position:relative;width:min(560px,100%);margin:18px auto 12px;padding:18px 12px;background:linear-gradient(145deg,#182839,#0b111b);border:1px solid #ffffff35;border-radius:14px;overflow:hidden}
+.wheelPointer{position:relative;z-index:2;color:#ffc35f;font-size:25px;line-height:18px;text-shadow:0 2px 8px #000}
+.characterWheel{min-height:155px;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 4px;overflow:hidden;background:linear-gradient(90deg,#101b28,#26394b,#101b28);border:2px solid #d7a34d;border-radius:10px;box-shadow:inset 0 0 25px #0009}
+.wheelItem{flex:0 0 112px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(145deg,#354b60,#182434);border:1px solid #ffffff45;border-radius:10px;font-size:48px;box-shadow:0 5px 12px #0008}
+.wheelItem small{font-size:9px;font-weight:900;letter-spacing:.5px;color:#fff;text-align:center}
+.wheelSpin{animation:wheelShake .12s infinite alternate}
+.wheelWinner{flex-basis:160px;min-height:130px;border:2px solid #ffd16f;box-shadow:0 0 24px #ffbd4c88;animation:winnerPop .5s ease-out}
+.wheelOdds{font-size:12px;color:#c5ced8;margin:8px auto 14px}
+.spinWheelButton{width:min(360px,95%);padding:16px;background:linear-gradient(#f0b85d,#a96522);color:#211304;font-size:17px;font-weight:1000;letter-spacing:1px;box-shadow:0 5px 0 #704018}
+.spinWheelButton:disabled{opacity:.6}
+@keyframes wheelShake{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+@keyframes winnerPop{from{transform:scale(.7);opacity:.3}to{transform:scale(1);opacity:1}}
