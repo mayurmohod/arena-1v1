@@ -9,6 +9,16 @@
  <button id="editMobileControls">CUSTOMIZE BUTTON POSITIONS</button> <button id="resetMobileControls" class="secondaryMenuBtn">RESET POSITIONS</button>
  <p id="controlEditStatus" class="mainNote">Enable customization, open a match, then drag the controls. Tap SAVE when finished.</p>
  <button id="saveMobileControls" class="secondaryMenuBtn">SAVE POSITIONS</button></div>
+ <div class="settingsGroup"><b>GRAPHICS QUALITY</b><p class="mainNote">Choose how the game looks. High and Ultra use more GPU power, battery and heat. If your phone struggles, choose Auto or Balanced.</p>
+ <label for="graphicsQuality">GRAPHICS PRESET</label>
+ <select id="graphicsQuality" class="graphicsSelect">
+  <option value="auto">AUTO — adapts to your phone</option>
+  <option value="performance">PERFORMANCE — smoothest</option>
+  <option value="balanced">BALANCED</option>
+  <option value="high">HIGH — sharper textures & shadows</option>
+  <option value="ultra">ULTRA — PC-like mobile graphics</option>
+ </select><p id="graphicsQualityInfo" class="mainNote">Auto adjusts rendering quality based on frame rate.</p>
+ <button id="applyGraphicsQuality" class="secondaryMenuBtn">APPLY GRAPHICS</button></div>
  <div class="settingsGroup"><b>GAMEPLAY</b><p class="mainNote">Landscape mode recommended. Left joystick moves; swipe the right side to aim. Hold FIRE while moving.</p></div></section>
  <section class="mainPanel" id="mainShopPanel"><h2>CHARACTER PRIZE WHEEL</h2>
  <p>Spin the wheel to win a playable Brainrot character.</p>
@@ -71,6 +81,12 @@
  $('editMobileControls').onclick=()=>{localStorage.setItem('arenaControlEdit','1');$('controlEditSave').classList.remove('hide');$('mobile').classList.add('controlEditing');$('controlEditStatus').textContent='Customization enabled. Open a match and drag the mobile controls, then save.';alert('Control editor enabled. Open a match and drag the mobile controls.');};
  $('saveMobileControls').onclick=()=>{localStorage.setItem('arenaControlEdit','0');$('controlEditSave').classList.add('hide');$('mobile').classList.remove('controlEditing');$('controlEditStatus').textContent='Button positions saved on this device.';};
  $('resetMobileControls').onclick=()=>{controlIds.forEach(id=>{localStorage.removeItem('arenaCtrl_'+id);const el=$(id);if(el){el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.position='';}});$('controlEditStatus').textContent='Default button positions restored.';};
+ const qualityNames={auto:'Auto balances visuals and FPS.',performance:'Lowest GPU load for older phones.',balanced:'Clearer image with moderate GPU load.',high:'Higher resolution, anisotropic textures and real-time shadows.',ultra:'Maximum mobile quality: high resolution, detailed texture filtering and high-resolution shadows. Requires a powerful phone.'};
+ const qualitySelect=$('graphicsQuality'),qualityInfo=$('graphicsQualityInfo');
+ qualitySelect.value=localStorage.getItem('arenaGraphicsQuality')||'auto';
+ qualityInfo.textContent=qualityNames[qualitySelect.value];
+ qualitySelect.onchange=()=>qualityInfo.textContent=qualityNames[qualitySelect.value];
+ $('applyGraphicsQuality').onclick=()=>{localStorage.setItem('arenaGraphicsQuality',qualitySelect.value);window.dispatchEvent(new CustomEvent('arenaGraphicsQuality',{detail:qualitySelect.value}));qualityInfo.textContent='Applied: '+qualitySelect.options[qualitySelect.selectedIndex].text;};
  $('controlEditSave').onclick=()=>{$('saveMobileControls').click();};
  let dragNode=null,dragOffset={x:0,y:0};
  document.addEventListener('pointerdown',e=>{if(localStorage.getItem('arenaControlEdit')!=='1')return;const el=e.target.closest('#stick,#fire,#jump,#knifeM,#crouchM,#openChestM');if(!el)return;dragNode=el;const r=el.getBoundingClientRect();dragOffset.x=e.clientX-r.left;dragOffset.y=e.clientY-r.top;e.preventDefault();});
