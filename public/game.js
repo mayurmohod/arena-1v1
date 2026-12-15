@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 const socket=io(),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mobilePerformance=matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);let mobileScale=1,mobileFrameSamples=0,mobileFrameCost=0,mobileQualityCheck=0;
-let qualitySun=null,graphicsPreset=localStorage.getItem("arenaGraphicsQuality")||"auto";let bloodParticles=[],solidBoxes=[],shootableMeshes=[],chestMeshes=[],nearChest=null;let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null,selectedDebuff=null,activeDebuff=null;
+let qualitySun=null,graphicsPreset=localStorage.getItem("arenaGraphicsQuality")||"auto";let bloodParticles=[],solidBoxes=[],shootableMeshes=[],chestMeshes=[],nearChest=null;let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,y:0,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null,selectedDebuff=null,activeDebuff=null;
 function material(c,r=.8,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
 function addBox(x,y,z,sx,sy,sz,mat){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);shootableMeshes.push(o);if(y-sy/2<2.2&&y+sy/2>.05)solidBoxes.push({minX:x-sx/2,maxX:x+sx/2,minZ:z-sz/2,maxZ:z+sz/2,bottom:y-sy/2,top:y+sy/2});}
 function canvasTexture(base,accent,rx=1,ry=1){
@@ -265,7 +265,7 @@ function build(){
  // Painted site markings.
  const siteMark=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({color:0xb95f43,side:THREE.DoubleSide}));siteMark.rotation.x=-Math.PI/2;siteMark.position.set(-9,.025,-6);scene.add(siteMark);
  makeEnemy(localStorage.getItem("arenaEquipped")||"tung");makeGun();makeKnife();clock=new THREE.Clock();
- addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")jump();if(e.code==="KeyE")tryOpenChest();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
+ addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")jump();if(e.code==="KeyE")tryOpenChest();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyG")utilityButtonAction();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
  renderer.domElement.addEventListener("click",()=>{if(!matchMedia("(pointer:coarse)").matches)renderer.domElement.requestPointerLock?.()});renderer.domElement.addEventListener("mousedown",e=>{if(e.button===0){e.preventDefault();startFiring()}});
  addEventListener("mouseup",e=>{if(e.button===0)stopFiring()});
  addEventListener("blur",stopFiring);
@@ -398,6 +398,109 @@ function knifeAttack(){
  knifeSwing=.0;knife.rotation.set(-.12,-.12,-.12);knife.userData.swinging=true;
  socket.emit("knifeAttack");
 }
+let utilityKind="grenade",utilityEquipped=false,utilityMesh=null,lastUtility=0;
+function makeUtilityMesh(kind){
+ if(utilityMesh&&camera)camera.remove(utilityMesh);
+ const group=new THREE.Group();
+ if(kind==="grenade"){
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),new THREE.MeshStandardMaterial({color:0x315b39,roughness:.72}));
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.055,10),new THREE.MeshStandardMaterial({color:0x8b8b83,metalness:.55,roughness:.4}));
+  cap.position.y=.105;group.add(body,cap);
+ }else{
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.22,16),new THREE.MeshStandardMaterial({color:0xb8c3c9,metalness:.45,roughness:.38}));
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.035,12),new THREE.MeshStandardMaterial({color:0x30383e,metalness:.5}));
+  top.position.y=.125;group.add(body,top);
+ }
+ group.position.set(.42,-.34,-.72);group.rotation.set(-.2,.25,.12);camera.add(group);utilityMesh=group;
+}
+function utilityButtonAction(){
+ if(!playing||over)return;
+ if(!utilityEquipped){
+  utilityEquipped=true;makeUtilityMesh(utilityKind);
+  $("utilityM").textContent=utilityKind==="grenade"?"THROW":"THROW";
+  toast(utilityKind==="grenade"?"FRAG GRENADE READY":"SMOKE GRENADE READY");
+  return;
+ }
+ const now=performance.now();if(now-lastUtility<700)return;lastUtility=now;
+ const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ socket.emit("throwUtility",{kind:utilityKind,dir:{x:dir.x,y:dir.y,z:dir.z}});
+ if(utilityMesh){camera.remove(utilityMesh);utilityMesh=null;}
+ utilityEquipped=false;utilityKind=utilityKind==="grenade"?"smoke":"grenade";
+ $("utilityM").textContent=utilityKind==="grenade"?"NADE":"SMOKE";
+ $("utilityM").classList.toggle("smoke",utilityKind==="smoke");
+ toast(utilityKind==="smoke"?"SMOKE SELECTED":"FRAG SELECTED");
+}
+function showUtilityEffect(d){
+ if(!scene||!d||!Number.isFinite(d.x)||!Number.isFinite(d.z))return;
+ const center=new THREE.Vector3(d.x,Number(d.y)||.5,d.z);
+ const group=new THREE.Group();group.position.copy(center);scene.add(group);
+ const isSmoke=d.kind==="smoke";
+ const disposeGroup=()=>{
+  scene.remove(group);
+  group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
+ };
+ const particles=[];
+ if(isSmoke){
+  // Dense, layered smoke puffs that rise, billow outward and slowly fade.
+  const puffGeo=new THREE.SphereGeometry(1,10,8);
+  for(let i=0;i<34;i++){
+   const mat=new THREE.MeshStandardMaterial({color:i%3===0?0xd0d7dc:0x89959d,transparent:true,opacity:.0,roughness:1,depthWrite:false});
+   const puff=new THREE.Mesh(puffGeo,mat);
+   const angle=Math.random()*Math.PI*2,rad=Math.random()*1.15;
+   puff.position.set(Math.cos(angle)*rad,(Math.random()-.5)*.7,Math.sin(angle)*rad);
+   const size=.45+Math.random()*.65;puff.scale.set(size,size*(1.05+Math.random()*.45),size);
+   group.add(puff);
+   particles.push({mesh:puff,mat,angle,rad,phase:Math.random()*.35,size});
+  }
+  const started=performance.now(),duration=9000;
+  const tick=()=>{
+   if(!group.parent)return;
+   const elapsed=performance.now()-started,p=Math.min(1,elapsed/duration);
+   for(const item of particles){
+    const q=Math.max(0,Math.min(1,(p-item.phase*.18)/.82));
+    item.mesh.position.x=Math.cos(item.angle+q*.32)*(item.rad+q*1.5);
+    item.mesh.position.z=Math.sin(item.angle+q*.32)*(item.rad+q*1.5);
+    item.mesh.position.y=(q*2.2)+Math.sin(q*8+item.phase*12)*.12;
+    const grow=item.size*(.65+q*1.25);
+    item.mesh.scale.set(grow,grow*1.08,grow);
+    item.mat.opacity=q<.12?q/.12*.34:(1-p)*.34;
+   }
+   if(p>=1){disposeGroup();return;}
+   requestAnimationFrame(tick);
+  };requestAnimationFrame(tick);
+ }else{
+  // Bright detonation flash, expanding shockwave, sparks and short-lived dust.
+  const flashMat=new THREE.MeshBasicMaterial({color:0xffefb0,transparent:true,opacity:1,depthWrite:false});
+  const flash=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),flashMat);group.add(flash);
+  const ringMat=new THREE.MeshBasicMaterial({color:0xffa33d,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.45,.72,32),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-.18;group.add(ring);
+  const sparksGeo=new THREE.SphereGeometry(.055,6,5);
+  for(let i=0;i<24;i++){
+   const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xfff2bd:0xff8730,transparent:true,opacity:1});
+   const spark=new THREE.Mesh(sparksGeo,mat);
+   const a=Math.random()*Math.PI*2,up=.25+Math.random()*1.5,speed=2+Math.random()*5;
+   group.add(spark);particles.push({mesh:spark,mat,vx:Math.cos(a)*speed,vy:up,vz:Math.sin(a)*speed});
+  }
+  const dustMat=new THREE.MeshStandardMaterial({color:0x9b8061,transparent:true,opacity:.55,roughness:1,depthWrite:false});
+  const dust=new THREE.Mesh(new THREE.SphereGeometry(.7,12,8),dustMat);dust.position.y=-.12;group.add(dust);
+  const started=performance.now(),duration=950;
+  const tick=()=>{
+   if(!group.parent)return;
+   const elapsed=performance.now()-started,p=Math.min(1,elapsed/duration),t=elapsed/1000;
+   flash.scale.setScalar(.6+p*5.2);flashMat.opacity=Math.max(0,1-p*2.8);
+   ring.scale.setScalar(1+p*8);ringMat.opacity=Math.max(0,.9-p);
+   dust.scale.set(1+p*4,.45+p*1.3,1+p*4);dustMat.opacity=.5*(1-p);
+   for(const item of particles){
+    item.mesh.position.x=item.vx*t;
+    item.mesh.position.y=item.vy*t-4.5*t*t;
+    item.mesh.position.z=item.vz*t;
+    item.mat.opacity=1-p;
+   }
+   if(p>=1){disposeGroup();return;}
+   requestAnimationFrame(tick);
+  };requestAnimationFrame(tick);
+ }
+}
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function jump(){if(activeDebuff==="noJump"){toast("NO JUMP — DEBUFF ACTIVE");return;}if(grounded&&playing&&!over&&!crouched){vy=7.2;grounded=false}}
 function toggleCrouch(){
@@ -472,7 +575,7 @@ function shoot(){
  if(activeWeapon==="knife"){knifeAttack();return;}
  if(!playing||over||reloading||!foe)return;
  if(!ammo){reload();return}
- ammo--;updateAmmo();socket.emit("move",{x:pos.x,z:pos.z,yaw:yaw+recoilYaw,pitch:clamp(pitch+recoilPitch,-1.3,1.3)});socket.emit("shoot");
+ ammo--;updateAmmo();socket.emit("move",{x:pos.x,y:groundY,z:pos.z,yaw:yaw+recoilYaw,pitch:clamp(pitch+recoilPitch,-1.3,1.3)});socket.emit("shoot");
  applyRifleRecoil();
  muzzle.visible=true;muzzle.scale.setScalar(1.1+Math.random()*.8);muzzle.material.color.setHex(Math.random()>.5?0xffd27a:0xfff0b0);
  setTimeout(()=>{if(muzzle)muzzle.visible=false},105);
@@ -489,7 +592,7 @@ function damageFlash(){
 function shotFeedback(didHit){
  const marker=$("hit"),reticle=$("cross");
  reticle.classList.toggle("confirmed",!!didHit);
- marker.textContent=didHit?"HIT":"";
+ marker.textContent=didHit?"✕":"";
  marker.classList.toggle("miss",false);
  marker.classList.toggle("hide",!didHit);
  if(shotFeedbackTimer)clearTimeout(shotFeedbackTimer);
@@ -548,7 +651,7 @@ function animate(){requestAnimationFrame(animate);if(!renderer)return;const rawD
  recoil=Math.max(0,recoil-dt*2.8);recoilPitch=Math.max(0,recoilPitch-dt*(crouched?1.05:.72));recoilYaw=THREE.MathUtils.damp(recoilYaw,0,crouched?5.8:3.8,dt);if(performance.now()-lastRifleShot>700)recoilShot=0;updateBlood(dt);updateChestProximity();
  if(gun){gun.rotation.x=THREE.MathUtils.damp(gun.rotation.x,recoil*.12,18,dt);gun.position.y=gunBaseY+Math.sin(walkTime)*Math.min(.018,velocity.length()*.002);gun.position.z=gunBaseZ+recoil*.045;}
  if(knife){if(knife.userData.swinging){knifeSwing=Math.min(1,knifeSwing+dt*5.2);knife.rotation.z=-Math.sin(knifeSwing*Math.PI)*1.05;knife.rotation.x=-.12-Math.sin(knifeSwing*Math.PI)*.9;if(knifeSwing>=1){knife.userData.swinging=false;knife.rotation.set(-.12,-.12,-.12);}}knife.position.y=-.34+Math.sin(walkTime)*Math.min(.012,velocity.length()*.0015);}
- camera.position.set(pos.x,eyeHeight,pos.z);camera.rotation.order="YXZ";camera.rotation.y=yaw+recoilYaw;camera.rotation.x=clamp(pitch+recoilPitch,-1.3,1.3);if(enemy&&enemy.visible){enemy.position.x=THREE.MathUtils.damp(enemy.position.x,remoteTarget.x,14,dt);enemy.position.z=THREE.MathUtils.damp(enemy.position.z,remoteTarget.z,14,dt);enemy.rotation.y=THREE.MathUtils.damp(enemy.rotation.y,remoteTarget.yaw,14,dt)}renderer.render(scene,camera);}
+ camera.position.set(pos.x,eyeHeight,pos.z);camera.rotation.order="YXZ";camera.rotation.y=yaw+recoilYaw;camera.rotation.x=clamp(pitch+recoilPitch,-1.3,1.3);if(enemy&&enemy.visible){enemy.position.x=THREE.MathUtils.damp(enemy.position.x,remoteTarget.x,14,dt);enemy.position.y=THREE.MathUtils.damp(enemy.position.y,remoteTarget.y||0,14,dt);enemy.position.z=THREE.MathUtils.damp(enemy.position.z,remoteTarget.z,14,dt);enemy.rotation.y=THREE.MathUtils.damp(enemy.rotation.y,remoteTarget.yaw,14,dt)}renderer.render(scene,camera);}
 function overlapsSolid(x,z,feet){
  const r=.38,head=feet+1.8;
  return solidBoxes.find(b=>x+r>b.minX&&x-r<b.maxX&&z+r>b.minZ&&z-r<b.maxZ&&head>b.bottom+.02&&feet<b.top-.04);
@@ -590,7 +693,7 @@ function move(dt){
  if(vy<=0){let landing=0;for(const b of solidBoxes){if(pos.x+.32>b.minX&&pos.x-.32<b.maxX&&pos.z+.32>b.minZ&&pos.z-.32<b.maxZ&&oldGround>=b.top-.12&&groundY<=b.top){landing=Math.max(landing,b.top);}}if(landing>groundY){groundY=landing;vy=0;grounded=true;}}
  eyeHeight=THREE.MathUtils.damp(eyeHeight,groundY+(crouched?1.08:1.62),16,dt);
  if(inputLen>.01)walkTime+=dt*(sprint?13:9);else walkTime*=Math.max(0,1-dt*8);
- const now=performance.now();if(now-lastMove>(mobilePerformance?33:40)){socket.emit("move",{x:pos.x,z:pos.z,yaw:yaw+recoilYaw,pitch:clamp(pitch+recoilPitch,-1.3,1.3)});lastMove=now;}
+ const now=performance.now();if(now-lastMove>(mobilePerformance?33:40)){socket.emit("move",{x:pos.x,y:groundY,z:pos.z,yaw:yaw+recoilYaw,pitch:clamp(pitch+recoilPitch,-1.3,1.3)});lastMove=now;}
 }
 function showAbilityChoices(d){
  $("abilityPanel").querySelector("h1").innerHTML="CHOOSE <b>ABILITY</b>";playing=false;over=false;selectedAbility=null;selectedDebuff=null;const panel=$("abilityPanel"),choices=$("abilityChoices");choices.innerHTML="";
@@ -644,7 +747,7 @@ function roundStart(d){
      if(safe)pos.set(safe[0],0,safe[1]);
    }
    groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;activeDebuff=a.debuff||null;if(activeDebuff==="fragile")maxHp=170;health(me,maxHp);}
- if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){setEnemyCharacter(b.character||"tung");enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
+ if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,y:b.y||0,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){setEnemyCharacter(b.character||"tung");enemy.position.set(b.x,b.y||0,b.z);enemy.visible=true;}}
  $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=Math.max(0,120+(a?.extraAmmo||0)-(activeDebuff==="ammoTax"?15:0));activeWeapon=activeDebuff==="knifeOnly"?"knife":"rifle";if(gun)gun.visible=activeWeapon==="rifle";if(knife)knife.visible=activeWeapon==="knife";$("am").parentElement.querySelector("small").textContent=activeWeapon==="knife"?"TACTICAL KNIFE":"ASSAULT RIFLE";updateAmmo();toast(activeDebuff?"OPPONENT DEBUFF: "+activeDebuff.replace(/[A-Z]/g,m=>" "+m).toUpperCase():"ROUND "+d.round+" — FIGHT!");
 }
 function updateAppViewport(){const h=window.visualViewport?.height||window.innerHeight;document.documentElement.style.setProperty("--app-height",`${Math.round(h)}px`);}
@@ -658,8 +761,13 @@ async function requestMobileLandscape(){
 $("create").onclick=()=>{requestMobileLandscape();socket.emit("createRoom",{character:localStorage.getItem("arenaEquipped")||"tung"},r=>r.ok?enter(r):$("status").textContent=r.message)};
 $("join").onclick=()=>{requestMobileLandscape();socket.emit("joinRoom",{code:$("code").value,character:localStorage.getItem("arenaEquipped")||"tung"},r=>r.ok?enter(r):$("status").textContent=r.message)};
 socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b);if(enemy)setEnemyCharacter(b.character||"tung")}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
-socket.on("abilityDraft",showAbilityChoices);socket.on("debuffDraft",showDebuffChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
-socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){shotFeedback(true);if(d.headshot)toast("HEADSHOT! -"+d.damage)}if(d.targetId===me){damageFlash();toast("-"+d.damage+" HP")}});
+socket.on("abilityDraft",showAbilityChoices);socket.on("debuffDraft",showDebuffChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.y=p.y||0;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
+socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){
+  shotFeedback(true);
+  if(d.headshot)toast("✦ HEADSHOT  -"+d.damage+" HP");
+  else if(d.hp===0)toast("ELIMINATION  -"+d.damage+" HP");
+  else toast("HIT CONFIRMED  -"+d.damage+" HP");
+ }if(d.targetId===me){damageFlash();toast("TAKEN: -"+d.damage+" HP")}});
 socket.on("knifeHit",d=>{if(d.attackerId===me){if(d.hit){shotFeedback(true);toast("KNIFE HIT - 55 DAMAGE")}else toast("OUT OF RANGE")}});socket.on("shotFired",d=>{if(d.shooterId===me){shotFeedback(!!d.hit);if(d.hit&&foe){const p=remoteTarget||remote;bloodBurst({x:p.x,y:1.25,z:p.z});}return;}const o=new THREE.Vector3(d.origin.x,d.origin.y,d.origin.z),v=new THREE.Vector3(d.dir.x,d.dir.y,d.dir.z);bulletTracer(o,v,34,0xff8b45);bulletImpact(o,v)});
 socket.on("gameCoinsAwarded",d=>{
  const amount=Math.max(0,Number(d?.amount)||0);
@@ -675,4 +783,6 @@ const fireButton=$("fire");
 fireButton.addEventListener("pointerdown",e=>{e.preventDefault();fireButton.setPointerCapture?.(e.pointerId);startFiring()});
 for(const ev of ["pointerup","pointercancel","lostpointercapture"])fireButton.addEventListener(ev,stopFiring);
 $("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});$("openChestM").addEventListener("pointerdown",e=>{e.preventDefault();tryOpenChest()});$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});
+$("utilityM").addEventListener("pointerdown",e=>{e.preventDefault();utilityButtonAction()});
+socket.on("utilityEffect",d=>showUtilityEffect(d));
 let st=$("stick"),nub=$("nub"),sid=null;st.addEventListener("pointerdown",e=>{sid=e.pointerId;st.setPointerCapture(sid);stickAt(e)});st.addEventListener("pointermove",e=>{if(e.pointerId===sid)stickAt(e)});function stickAt(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x=x/l*m;y=y/l*m}stick.set(x/m,y/m);nub.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stick.set(0,0);nub.style.transform="translate(0,0)"}st.addEventListener("pointerup",reset);st.addEventListener("pointercancel",reset);

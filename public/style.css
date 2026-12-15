@@ -341,3 +341,5 @@ canvas{touch-action:none;-webkit-user-select:none;user-select:none}
 
 .graphicsSelect{display:block;width:100%;margin:10px 0;padding:12px;background:#101a27;color:#fff;border:1px solid #d7a34d;border-radius:7px;font-weight:800}
 #mainSettingsPanel label{display:block;color:#e7b15b;font-size:11px;font-weight:900;letter-spacing:1px;margin-top:12px}
+
+#utilityM{position:fixed;right:10%;bottom:14px;width:58px;height:58px;border-radius:50%;background:#d69b42;color:#1b1711;border:2px solid #ffe0a0;font-weight:900;z-index:30;touch-action:none}#utilityM.smoke{background:#aebdca;color:#17232b;border-color:#e4edf5}
