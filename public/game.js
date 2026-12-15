@@ -784,8 +784,36 @@ async function requestMobileLandscape(){
  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:"hide"});}catch(e){}
  try{await screen.orientation?.lock?.("landscape");}catch(e){}
 }
-$("create").onclick=()=>{requestMobileLandscape();socket.emit("createRoom",{character:localStorage.getItem("arenaEquipped")||"tung"},r=>r.ok?enter(r):$("status").textContent=r.message)};
-$("join").onclick=()=>{requestMobileLandscape();socket.emit("joinRoom",{code:$("code").value,character:localStorage.getItem("arenaEquipped")||"tung"},r=>r.ok?enter(r):$("status").textContent=r.message)};
+function setRoomActionBusy(busy,message){
+ const createButton=$("create"),joinButton=$("join");
+ createButton.disabled=busy;joinButton.disabled=busy;
+ createButton.textContent=busy?"CONNECTING...":"CREATE ROOM";
+ $("status").textContent=message;
+}
+socket.on("connect",()=>{if($("status"))$("status").textContent="Connected. Create a room or join with a code.";});
+socket.on("connect_error",err=>{setRoomActionBusy(false,"Connection failed: "+(err?.message||"Server unavailable")+". Refresh and try again.");});
+function requestRoomAction(eventName,payload){
+ setRoomActionBusy(true,"Connecting to the game server...");
+ requestMobileLandscape();
+ if(!socket.connected)socket.connect();
+ const send=()=>{
+  setRoomActionBusy(true,"Creating your room...");
+  socket.timeout(10000).emit(eventName,payload,(err,r)=>{
+   if(err){setRoomActionBusy(false,"The server did not respond. The game server may be waking up; wait a few seconds and try again.");return;}
+   if(!r?.ok){setRoomActionBusy(false,r?.message||"Could not create room. Please try again.");return;}
+   setRoomActionBusy(false,"Room created.");
+   enter(r);
+  });
+ };
+ if(socket.connected){send();return;}
+ let finished=false;
+ const onConnect=()=>{if(finished)return;finished=true;socket.off("connect_error",onError);send();};
+ const onError=()=>{if(finished)return;finished=true;socket.off("connect",onConnect);setRoomActionBusy(false,"Could not connect to the server. Check that Render is Live, then try again.");};
+ socket.once("connect",onConnect);socket.once("connect_error",onError);
+ setTimeout(()=>{if(finished)return;finished=true;socket.off("connect",onConnect);socket.off("connect_error",onError);setRoomActionBusy(false,"Connection timed out. The server may be asleep or unavailable; try again in a moment.");},12000);
+}
+$("create").onclick=()=>requestRoomAction("createRoom",{character:localStorage.getItem("arenaEquipped")||"tung"});
+$("join").onclick=()=>requestRoomAction("joinRoom",{code:$("code").value,character:localStorage.getItem("arenaEquipped")||"tung"});
 socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b);if(enemy)setEnemyCharacter(b.character||"tung")}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
 socket.on("abilityDraft",showAbilityChoices);socket.on("debuffDraft",showDebuffChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.y=p.y||0;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
 socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){
