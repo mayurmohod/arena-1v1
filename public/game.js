@@ -435,14 +435,17 @@ function throwEquippedUtility(){
  if(!utilityEquipped)return false;
  const now=performance.now();if(now-lastUtility<700)return true;lastUtility=now;
  const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
- socket.emit("throwUtility",{kind:utilityKind,dir:{x:dir.x,y:dir.y,z:dir.z}});
- if(utilityMesh){camera.remove(utilityMesh);utilityMesh=null;}
- utilityEquipped=false;
- utilityKind=utilityKind==="grenade"?"smoke":"grenade";
- $("utilityM").textContent=utilityKind==="grenade"?"NADE":"SMOKE";
- $("utilityM").classList.toggle("smoke",utilityKind==="smoke");
- updateHeldItemVisibility();
- toast(utilityKind==="smoke"?"SMOKE READY TO EQUIP":"FRAG READY TO EQUIP");
+ const thrownKind=utilityKind;
+ socket.timeout(4000).emit("throwUtility",{kind:thrownKind,dir:{x:dir.x,y:dir.y,z:dir.z}},(err,result)=>{
+  if(err||!result?.ok){toast(result?.message||"UTILITY THROW FAILED — TRY AGAIN");return;}
+  if(utilityMesh){camera.remove(utilityMesh);utilityMesh=null;}
+  utilityEquipped=false;
+  utilityKind=thrownKind==="grenade"?"smoke":"grenade";
+  $("utilityM").textContent=utilityKind==="grenade"?"NADE":"SMOKE";
+  $("utilityM").classList.toggle("smoke",utilityKind==="smoke");
+  updateHeldItemVisibility();
+  toast(thrownKind==="smoke"?"SMOKE THROWN":"GRENADE THROWN");
+ });
  return true;
 }
 function showUtilityEffect(d){
@@ -823,4 +826,21 @@ for(const ev of ["pointerup","pointercancel","lostpointercapture"])fireButton.ad
 $("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});$("openChestM").addEventListener("pointerdown",e=>{e.preventDefault();tryOpenChest()});$("crouchM").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch()});const knifeButton=$("knifeM");knifeButton.addEventListener("pointerdown",e=>{e.preventDefault();toggleWeapon()});
 $("utilityM").addEventListener("pointerdown",e=>{e.preventDefault();utilityButtonAction()});
 socket.on("utilityEffect",d=>showUtilityEffect(d));
+socket.on("utilityProjectile",d=>{
+ if(!scene||!camera||!d?.from||!d?.to)return;
+ const isSmoke=d.kind==="smoke";
+ const mat=new THREE.MeshStandardMaterial({color:isSmoke?0xb9c4c9:0x315b39,metalness:isSmoke?.35:.1,roughness:.65});
+ const ball=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),mat);
+ const start=new THREE.Vector3(d.from.x,d.from.y,d.from.z),end=new THREE.Vector3(d.to.x,d.to.y,d.to.z);
+ ball.position.copy(start);scene.add(ball);
+ const began=performance.now(),duration=850;
+ const tick=()=>{
+  if(!ball.parent)return;
+  const p=Math.min(1,(performance.now()-began)/duration);
+  ball.position.lerpVectors(start,end,p);ball.position.y+=Math.sin(p*Math.PI)*1.35;
+  ball.rotation.x+=.18;ball.rotation.z+=.14;
+  if(p>=1){scene.remove(ball);ball.geometry.dispose();mat.dispose();return;}
+  requestAnimationFrame(tick);
+ };requestAnimationFrame(tick);
+});
 let st=$("stick"),nub=$("nub"),sid=null;st.addEventListener("pointerdown",e=>{sid=e.pointerId;st.setPointerCapture(sid);stickAt(e)});st.addEventListener("pointermove",e=>{if(e.pointerId===sid)stickAt(e)});function stickAt(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x=x/l*m;y=y/l*m}stick.set(x/m,y/m);nub.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stick.set(0,0);nub.style.transform="translate(0,0)"}st.addEventListener("pointerup",reset);st.addEventListener("pointercancel",reset);

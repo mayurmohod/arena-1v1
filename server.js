@@ -64,17 +64,24 @@ io.on("connection",s=>{
    }else{io.to(s.id).emit("knifeHit",{attackerId:s.id,targetId:null,hit:false});}
   });
  s.on("move",d=>{let r=rooms.get(s.data.room),p=r?.players.get(s.id);if(!p||r.status!=="playing"||!d)return;p.x=clamp(d.x,-34.2,34.2);p.y=clamp(d.y,0,12);p.z=clamp(d.z,-25.2,25.2);p.yaw=clamp(d.yaw,-1000,1000);p.pitch=clamp(d.pitch,-1.4,1.4);s.to(s.data.room).emit("playerMoved",{id:p.id,x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch});});
- s.on("throwUtility",d=>{
+ s.on("throwUtility",(d,ack)=>{
+  const reply=(ok,message)=>{if(typeof ack==="function")ack({ok,message});};
   const c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);
-  if(!p||r.status!=="playing"||!d||!["grenade","smoke"].includes(d.kind))return;
+  if(!p||!r){reply(false,"You are not in a room.");return;}
+  if(r.status!=="playing"){reply(false,"The round is not active yet.");return;}
+  if(!d||!["grenade","smoke"].includes(d.kind)){reply(false,"Invalid utility.");return;}
   if(!r.utilityLast)r.utilityLast=new Map();
-  const now=Date.now();if(now-(r.utilityLast.get(s.id)||0)<900)return;r.utilityLast.set(s.id,now);
+  const now=Date.now();if(now-(r.utilityLast.get(s.id)||0)<900){reply(false,"Wait before throwing another utility.");return;}
+  r.utilityLast.set(s.id,now);
   const raw=d.dir||{},len=Math.hypot(Number(raw.x)||0,Number(raw.y)||0,Number(raw.z)||0)||1;
   const dir={x:(Number(raw.x)||0)/len,y:(Number(raw.y)||0)/len,z:(Number(raw.z)||0)/len};
-  const origin={x:p.x,y:(p.y||0)+1.35,z:p.z};
-  const point={x:p.x+dir.x*9,y:Math.max(.5,(p.y||0)+1.0+dir.y*5),z:p.z+dir.z*9};
+  const origin={x:p.x,y:(p.y||0)+1.25,z:p.z};
+  // Throw to a reachable point ahead of the player with a small upward arc.
+  const point={x:p.x+dir.x*7,y:Math.max(.5,(p.y||0)+.65+dir.y*3.5),z:p.z+dir.z*7};
+  io.to(c).emit("utilityProjectile",{ownerId:s.id,kind:d.kind,from:origin,to:point});
+  reply(true,"Utility thrown.");
   if(d.kind==="smoke"){
-    io.to(c).emit("utilityEffect",{kind:"smoke",x:point.x,y:.8,z:point.z});
+    setTimeout(()=>{if(rooms.has(c))io.to(c).emit("utilityEffect",{kind:"smoke",x:point.x,y:.8,z:point.z});},900);
     return;
   }
   setTimeout(()=>{
@@ -83,8 +90,8 @@ io.on("connection",s=>{
     const target=[...r.players.values()].find(q=>q.id!==s.id);
     if(target&&target.hp>0){
       const dist=Math.hypot(target.x-point.x,(target.y||0)-point.y,target.z-point.z);
-      if(dist<6.5){
-        const damage=Math.max(8,Math.round(105*(1-dist/6.5)));
+      if(dist<7.5){
+        const damage=Math.max(10,Math.round(115*(1-dist/7.5)));
         target.hp=Math.max(0,target.hp-damage);
         io.to(c).emit("damage",{targetId:target.id,hp:target.hp,shooterId:s.id,damage,headshot:false,explosive:true});
         if(target.hp===0){
@@ -96,7 +103,7 @@ io.on("connection",s=>{
         }
       }
     }
-  },1250);
+  },1150);
  });
  s.on("shoot",()=>{let c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);if(!p||r.status!=="playing"||p.debuff==="knifeOnly")return;let now=Date.now(),interval=(p.fireRateBonus?72:110)*(p.debuff==="slowTrigger"?1.25:1);if(now-(r.last.get(s.id)||0)<interval)return;r.last.set(s.id,now);let d={x:-Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*Math.cos(p.pitch)},o={x:p.x,y:(p.y||0)+1.58,z:p.z},t=[...r.players.values()].find(q=>q.id!==s.id),hit=false;
  if(t&&t.hp>0){
