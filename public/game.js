@@ -56,6 +56,22 @@ function detailedSurfaceTexture(base, grout, rx=1, ry=1, kind="stone"){
  }
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
+function deriveNormalMap(sourceTexture,strength=2.2){
+ const source=sourceTexture?.image;if(!source||!source.width||!source.height)return null;
+ const w=source.width,h=source.height,canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(source,0,0,w,h);
+ const src=ctx.getImageData(0,0,w,h),out=ctx.createImageData(w,h),d=src.data,o=out.data;
+ const lum=(x,y)=>{const i=(Math.max(0,Math.min(h-1,y))*w+Math.max(0,Math.min(w-1,x)))*4;return (d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255;};
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const dx=(lum(x+1,y)-lum(x-1,y))*strength,dy=(lum(x,y+1)-lum(x,y-1))*strength;
+  let nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;
+  const i=(y*w+x)*4;o[i]=(nx*.5+.5)*255;o[i+1]=(ny*.5+.5)*255;o[i+2]=(nz*.5+.5)*255;o[i+3]=255;
+ }
+ ctx.putImageData(out,0,0);
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.repeat.copy(sourceTexture.repeat);tex.anisotropy=sourceTexture.anisotropy||4;
+ return tex;
+}
 function tileFloorTexture(){
  const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");
  x.fillStyle="#77736a";x.fillRect(0,0,512,512);
@@ -105,7 +121,7 @@ function addUltraEnvironmentDetail(){
 function build(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0xc9b99b);scene.fog=new THREE.Fog(0xc9b99b,78,175);
  camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,260);
- renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance||graphicsPreset==="ultra",powerPreference:"high-performance",precision:"highp",stencil:false});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.96):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1.08:1.12;renderer.sortObjects=true;
+ renderer=new THREE.WebGLRenderer({antialias:!mobilePerformance||graphicsPreset==="ultra",powerPreference:"high-performance",precision:"highp",stencil:false});renderer.setSize(innerWidth,innerHeight);mobileScale=mobilePerformance?Math.min(devicePixelRatio,.96):Math.min(devicePixelRatio,1.6);renderer.setPixelRatio(mobileScale);document.body.appendChild(renderer.domElement);renderer.domElement.style.position="fixed";renderer.domElement.style.inset="0";renderer.domElement.style.zIndex="0";renderer.shadowMap.enabled=!mobilePerformance;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=mobilePerformance?1.04:1.08;renderer.useLegacyLights=false;renderer.sortObjects=true;
  scene.add(new THREE.HemisphereLight(0xffedda,0x514b46,mobilePerformance?1.18:1.05));
  const ambientFill=new THREE.AmbientLight(0xffffff,mobilePerformance?.12:.16);scene.add(ambientFill);
  qualitySun=new THREE.DirectionalLight(0xffe2bd,mobilePerformance?2.65:2.85);qualitySun.position.set(-16,28,13);qualitySun.castShadow=!mobilePerformance;qualitySun.shadow.bias=-0.00012;qualitySun.shadow.normalBias=.025;qualitySun.shadow.radius=3;if(!mobilePerformance){qualitySun.shadow.mapSize.set(2048,2048);qualitySun.shadow.camera.left=-28;qualitySun.shadow.camera.right=28;qualitySun.shadow.camera.top=24;qualitySun.shadow.camera.bottom=-24;}scene.add(qualitySun);
@@ -124,146 +140,118 @@ function build(){
  const tileTex=tileFloorTexture();
  // Mild anisotropic filtering sharpens ground and wall textures at grazing angles
  // without raising render resolution or enabling expensive mobile shadows.
- const textureAnisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ const textureAnisotropy=Math.min(graphicsPreset==="ultra"?16:8,renderer.capabilities.getMaxAnisotropy());
  for(const tex of [stoneTex,lightStoneTex,darkStoneTex,woodTex,sandTex,tileTex])tex.anisotropy=textureAnisotropy;
  const floorMat=new THREE.MeshStandardMaterial({color:0xb5a995,map:tileTex,roughness:.94,bumpMap:mobilePerformance?null:sandTex,bumpScale:mobilePerformance?0:.055});
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(72,54),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
- // Dusty desert courtyard: warm sandstone walls, connected rooftops, towers and a distant domed landmark.
- const wall=(x,z,w,h,d=0.65,y=h/2,mat=sandstone)=>addBox(x,y,z,w,h,d,mat);
- // Perimeter walls are deliberately broken into sections to create alleys and sightlines.
- wall(-5.65,-11.65,20.7,5);wall(12.65,-11.65,6.7,5);wall(-11,11.65,10,4.4);wall(8,11.65,16,4.4);
- // Expanded outer perimeter; old side barriers are moved outward to open two flank routes.
- wall(-35.6,0,.8,5,53);wall(35.6,0,.8,5,53);
- wall(0,-26.6,71.2,5,.8);wall(0,26.6,71.2,5,.8);
- // Outer-lane cover: low stone barricades, crates and broken wall sections for longer rotations.
- wall(-21,-10,7,2.2,.7,1.1,sandDark);wall(-21,10,7,2.2,.7,1.1,sandDark);
- wall(21,-10,7,2.2,.7,1.1,sandDark);wall(21,10,7,2.2,.7,1.1,sandDark);
- addBox(-23,1.05,-5,2.2,2.1,2.2,wood);addBox(-23,1.05,5,2.2,2.1,2.2,wood);
- addBox(23,1.05,-5,2.2,2.1,2.2,wood);addBox(23,1.05,5,2.2,2.1,2.2,wood);
- addBox(-18,1.2,-14,3,2.4,2.4,sandLight);addBox(-18,1.2,14,3,2.4,2.4,sandLight);
- addBox(18,1.2,-14,3,2.4,2.4,sandLight);addBox(18,1.2,14,3,2.4,2.4,sandLight);
- // Far-side tall block and central archway opening.
- wall(-5,-10.9,9,7,1.15,3.5,sandLight);wall(12,-10.9,7,6,1.15,3,sandstone);
- wall(4,-10.95,1.1,3.2,1.1,3.1,sandLight);wall(10,-10.95,1.1,3.2,1.1,3.1,sandLight);
- wall(7,-10.95,5.2,1.1,1.1,5.4,sandLight);
- // Arch tunnel framing and dark recess.
- wall(7,-10.15,4.6,2.7,.35,1.35,sandDark);
- // Side buildings, stepped roofs and parapets.
- wall(-12,-5.4,5,6,5.4,3,sandstone);wall(-12,1.1,5,4.4,5.2,2.2,sandLight);
- wall(12,-4.7,5,5.5,5.6,2.75,sandLight);wall(12,2.2,5,4.5,5.4,2.25,sandstone);
- wall(-7,8.9,7,4.2,4.5,2.1,sandstone);wall(8,8.9,8,4.2,4.5,2.1,sandLight);
- // Roof ledges and crenellations.
- for(const [x,z,w] of [[-12,-8.1,5],[12,-7.5,5],[-7,6.6,7],[8,6.6,8]]){
-   addBox(x,4.35,z,w,.28,.22,sandDark);
-   for(let k=-1;k<=1;k++)addBox(x+k*w*.32,4.62,z,.42,.42,.38,sandLight);
+ // BODYCAM-STYLE STONE FORTRESS MAP: long vaulted tunnel, arch choke points,
+ // connected side chambers, raised galleries and sloped approaches.
+ const floorMat=new THREE.MeshStandardMaterial({color:0xb6a88f,map:tileTex,roughness:.98,bumpMap:mobilePerformance?null:sandTex,bumpScale:mobilePerformance?0:.09});
+ if(!mobilePerformance){floorMat.normalMap=deriveNormalMap(tileTex,2.0);floorMat.normalScale.set(.48,.48);}
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(58,50),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ const stoneBlock=material(0xb9a27e,.98),stoneTrim=material(0xd0bd98,.96),stoneShadow=material(0x77634a,1),oldStone=material(0x9b896b,.99),archStone=material(0xc5b18d,.98);
+ for(const m of [stoneBlock,stoneTrim,stoneShadow,oldStone,archStone]){
+  m.map=detailedSurfaceTexture("#b9a27e","rgba(63,47,31,.26)",2.4,1.8,"stone");
+  if(!mobilePerformance){
+   m.bumpMap=m.map;m.bumpScale=.075;
+   m.normalMap=deriveNormalMap(m.map,3.1);
+   m.normalScale.set(.72,.72);
+  }
+  m.roughness=.98;
  }
- // Small tower with a pale dome in the back skyline.
- addBox(-2,3.3,-9.6,3.1,6.6,3.1,sandLight);
- addBox(-2,6.65,-9.6,3.45,.22,3.45,sandDark);
- const towerDome=new THREE.Mesh(new THREE.SphereGeometry(1.72,24,16,0,Math.PI*2,0,Math.PI/2),sandLight);towerDome.position.set(-2,6.75,-9.6);towerDome.scale.y=.82;towerDome.castShadow=true;scene.add(towerDome);
- const finial=new THREE.Mesh(new THREE.ConeGeometry(.13,.65,10),metal);finial.position.set(-2,8.25,-9.6);scene.add(finial);
- // Recessed windows, wooden shutters and plaster trim on facades.
- for(const [x,z] of [[-12,-8.63],[-10.4,-8.63],[12,-7.52],[13.5,-7.52],[-7,6.62],[8,6.62]]){
-   addBox(x,3.1,z,.72,1.05,.12,sandDark);addBox(x,3.1,z-.075,.48,.78,.04,wood);
-   addBox(x,3.66,z-.11,.86,.1,.08,sandLight);addBox(x,2.54,z-.11,.86,.1,.08,sandLight);
+ const boundary=(x,y,z,w,h,d,mat=stoneBlock)=>addBox(x,y,z,w,h,d,mat);
+ // Outer shell and long interior passage.
+ boundary(-28,4.5,0,.8,9,50,stoneBlock);boundary(28,4.5,0,.8,9,50,stoneBlock);
+ boundary(0,4.5,-24,56,9,.8,stoneBlock);boundary(0,4.5,24,56,9,.8,stoneBlock);
+ // Central vaulted corridor walls and ceiling.
+ for(const zc of [-19,-6.5,6.5,19]){
+  const len=6;
+  boundary(-8.8,4.1,zc,.85,8.2,len,stoneBlock);
+  boundary(8.8,4.1,zc,.85,8.2,len,stoneBlock);
  }
- // Dark timber framing and covered passage details, matching the readable stylized FPS look.
- for(const [x,z,w] of [[-5.65,-11.22,20.7],[12.65,-11.22,6.7],[-11,11.22,10],[8,11.22,16]]){
-  addBox(x,2.95,z,w,.16,.18,woodEdge);
-  addBox(x,4.72,z,w,.14,.18,woodEdge);
+ boundary(0,8.25,0,18,1,43,stoneTrim);
+ // Broad side chambers give the fight multiple routes instead of a box arena.
+ boundary(-26,3.9,-1,1,7.8,28,oldStone);boundary(26,3.9,1,1,7.8,28,oldStone);
+ boundary(-17.5,7.8,-1,17,.7,28,stoneTrim);boundary(17.5,7.8,1,17,.7,28,stoneTrim);
+ // Openings from the side chambers into the central hall.
+ for(const z of [-13,0,13]){
+  boundary(-13,2.1,z,.5,4.2,4.8,stoneTrim);boundary(13,2.1,z,.5,4.2,4.8,stoneTrim);
  }
- // Exposed roof rafters over the rear portion of the courtyard.
- for(let i=0;i<13;i++){
-  const x=-10+i*1.65;
-  addBox(x,6.65,-8.2,.22,.24,7.0,wood);
- }
- for(const [x,z] of [[-8.7,-10.1],[5.2,-10.1],[13.7,-3.8],[-13.7,2.4]]){
-  const lamp=new THREE.Group();
-  const mount=new THREE.Mesh(new THREE.BoxGeometry(.16,.42,.12),woodEdge);mount.position.set(0,-.05,0);lamp.add(mount);
-  const glow=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,.2),new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0xffa52f,emissiveIntensity:1.6,roughness:.35}));
-  glow.position.set(0,-.32,-.03);lamp.add(glow);lamp.position.set(x,3.45,z);scene.add(lamp);
-  if(!mobilePerformance){const light=new THREE.PointLight(0xffc66e,1.25,7,2);light.position.set(x,3.2,z-.25);scene.add(light);}
- }
- // Main courtyard cover: stacked timber crates, low masonry walls, barrels and sandbags.
- function crateStack(x,z,w=1.35,h=1.2,d=1.15){
-   addBox(x,h/2,z,w,h,d,wood);addBox(x,h+.035,z,w+.06,.07,d+.06,woodEdge);
-   for(let k=-1;k<=1;k++){addBox(x+k*w*.3,h*.52,z-d/2-.025,.075,h*.78,.045,sandDark);addBox(x+k*w*.3,h*.52,z+d/2+.025,.075,h*.78,.045,sandDark);}
-   addBox(x,h*.53,z,w*.82,.055,d*.76,woodEdge);
- }
- crateStack(-6,-4,1.65,1.25,1.4);crateStack(-5.7,-2.8,1.2,1.05,1.1);
- crateStack(1.5,-5.4,1.5,1.25,1.35);crateStack(7.7,3.7,1.5,1.15,1.35);
- crateStack(-9,5.4,1.4,1.05,1.25);crateStack(3.4,6.3,1.3,1.15,1.25);
- // Low stone dividers create recognizable cover lanes but can be jumped onto.
- for(const [x,z,rot,len] of [[-2,-1.8,0,3.6],[4,0,0,3.2],[-10,0,Math.PI/2,3.3],[10,-1.5,Math.PI/2,3.1],[0,9,0,4.2]]){
-   const sx=rot===0?len:.62,sz=rot===0?.62:len;
-   addBox(x,.62,z,sx,1.24,sz,sandstone);
-   addBox(x,1.26,z,sx+.08,.12,sz+.08,sandLight);
- }
- // Metal barrels and cloth sandbags as additional solid cover.
- for(const [x,z] of [[-13,-3],[13,4],[-13,4],[13,-4]]){
-   addCylinder(x,.62,z,.43,.43,1.24,material(0x77715f,.8,.28),16);
-   addCylinder(x,.12,z,.46,.46,.12,metal,16);addCylinder(x,1.23,z,.46,.46,.12,metal,16);
- }
- for(const [x,z] of [[-2,-8],[2,8]])for(let i=0;i<3;i++){
-   const bag=new THREE.Mesh(new THREE.SphereGeometry(.55,12,8),cloth);bag.scale.set(1,.48,.72);bag.position.set(x+(i-1)*.7,.35,z);bag.castShadow=true;scene.add(bag);
-   solidBoxes.push({minX:x+(i-1)*.7-.55,maxX:x+(i-1)*.7+.55,minZ:z-.4,maxZ:z+.4,bottom:0,top:.62});
- }
-
- // EXPANDED MULTI-LEVEL MAP: long flank routes, raised balconies and a lower central cut-through.
- // West and east upper terraces create real high-ground positions with multiple stair approaches.
- const addStairRun=(x,z,dir,count=5,stepW=1.25,stepD=1.15,rise=.42,mat=sandLight)=>{
-   for(let i=0;i<count;i++){
-     const h=(i+1)*rise;
-     const sx=x+dir*i*stepD;
-     addBox(sx,h/2,z,stepW,h,stepD,mat);
-     addBox(sx,h+.035,z,stepW+.08,.07,stepD+.06,sandDark);
-   }
+ // Two monumental arch frames. Curved rings are decorative; the side piers and lintels
+ // keep the opening readable and the passage collision-safe.
+ const makeArch=(z,x,r=3.0)=>{
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.42,12,40,Math.PI),archStone);
+  ring.rotation.y=Math.PI/2;ring.position.set(x,2.95,z);ring.castShadow=true;ring.receiveShadow=true;scene.add(ring);
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(r-.42,.12,8,40,Math.PI),stoneShadow);
+  inner.rotation.y=Math.PI/2;inner.position.set(x+(x<0?-.05:.05),2.95,z);scene.add(inner);
+  boundary(x,1.8,z-r-.35,.9,3.6,.8,stoneTrim);boundary(x,1.8,z+r+.35,.9,3.6,.8,stoneTrim);
+  for(let i=0;i<=16;i++){
+   const ang=Math.PI*i/16,zz=z+Math.cos(ang)*r,y=2.95+Math.sin(ang)*r;
+   const block=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.72),stoneTrim);
+   block.position.set(x,y,zz);block.rotation.x=ang-Math.PI/2;block.castShadow=true;block.receiveShadow=true;scene.add(block);
+  }
  };
- // West overlook: raised long balcony, approached from north and south.
- addBox(-25,1.72,0,7.2,.55,18,sandLight);
- addBox(-25,2.05,-9.15,7.5,.16,.35,sandDark);
- addBox(-25,2.05,9.15,7.5,.16,.35,sandDark);
- addStairRun(-20.2,-5, -1,5,1.35,1.15,.42,sandLight);
- addStairRun(-20.2,5, -1,5,1.35,1.15,.42,sandLight);
- // East overlook balances the map but uses offset approaches to create different sightlines.
- addBox(25,1.48,1.5,6.8,.5,16,sandstone);
- addStairRun(20.1,-4.5,1,4,1.3,1.15,.46,sandstone);
- addStairRun(20.1,6.5,1,4,1.3,1.15,.46,sandstone);
- // Elevated cross-route with gaps and waist-high parapets; players can rotate above the main lane.
- addBox(0,2.35,-17.5,27,.42,3.4,sandLight);
- addBox(-13.35,2.72,-17.5,.3,.32,3.5,sandDark);
- addBox(13.35,2.72,-17.5,.3,.32,3.5,sandDark);
- addStairRun(-18.5,-17.5,1,5,1.25,1.05,.48,sandLight);
- addStairRun(18.5,-17.5,-1,5,1.25,1.05,.48,sandLight);
- // Lower-feeling winding ground route: broken walls leave three distinct entrances and exits.
- // The shallow channel remains at ground level so the existing jump/landing physics stay consistent.
- addBox(-2.5,.48,14.5,13,.96,.55,sandDark);
- addBox(7.8,.48,14.5,8,.96,.55,sandDark);
- addBox(-15,.48,14.5,7,.96,.55,sandDark);
- addBox(-8.7,.48,11.7,.55,.96,5.2,sandDark);
- addBox(3.5,.48,11.7,.55,.96,5.2,sandDark);
- // Offset cover islands and broken masonry create a choice of long, mid and close routes.
- for(const [x,z,w,h,d] of [[-31,-18,4,2.1,2.2],[-31,18,4,2.1,2.2],[31,-18,4,2.1,2.2],[31,18,4,2.1,2.2],[-18,20,5,1.45,1.1],[18,20,5,1.45,1.1],[0,22,6,1.2,1.0]]){
-   addBox(x,h/2,z,w,h,d,sandLight);
+ for(const z of [-13,0,13]){makeArch(z,-8.8);makeArch(z,8.8);}
+ // Deep tunnel recesses and narrow side doors.
+ for(const z of [-18,-3,15]){
+  for(const x of [-8.25,8.25]){
+   boundary(x,2.15,z,.18,4.3,2.8,stoneShadow);
+   boundary(x,4.45,z,.32,.22,3.1,stoneTrim);
+   boundary(x,1.1,z,.3,.18,3.1,stoneTrim);
+  }
  }
- // Short stair access to the southern flank platforms.
- addStairRun(-24,18,-1,3,1.35,1.05,.42,sandLight);
- addStairRun(24,18,1,3,1.35,1.05,.42,sandLight);
- // Extra climb routes: broad, low steps placed beside tall cover so players can
- // climb up in stages instead of getting trapped against the vertical face.
- addStairRun(-18,14,-1,5,1.25,1.0,.43,sandLight);
- addStairRun(18,14,1,5,1.25,1.0,.43,sandLight);
- addStairRun(-30,0,1,5,1.2,1.0,.42,sandstone);
- addStairRun(30,0,-1,5,1.2,1.0,.42,sandstone);
- // Low approach blocks function as first-step footholds at the base of tall crates.
- addBox(-18,.28,11,2.2,.56,1.8,wood);
- addBox(18,.28,11,2.2,.56,1.8,wood);
- addBox(-30,.28,-3,2.0,.56,1.8,wood);
- addBox(30,.28,-3,2.0,.56,1.8,wood);
-
- // Warm desert lighting is configured above.
- // Painted site markings.
- const siteMark=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({color:0xb95f43,side:THREE.DoubleSide}));siteMark.rotation.x=-Math.PI/2;siteMark.position.set(-9,.025,-6);scene.add(siteMark);
+ // Sloped raised route on the left gallery and stepped route on the right.
+ const addRamp=(x,z,length,width,height,mat)=>{
+  const ramp=new THREE.Mesh(new THREE.BoxGeometry(width,.42,length),mat);
+  ramp.position.set(x,height/2,z);ramp.rotation.x=0;ramp.rotation.z=Math.atan2(height,length)*(z<0?-1:1);
+  ramp.castShadow=true;ramp.receiveShadow=true;scene.add(ramp);shootableMeshes.push(ramp);
+  solidBoxes.push({minX:x-width/2,maxX:x+width/2,minZ:z-length/2,maxZ:z+length/2,bottom:0,top:height});
+ };
+ addRamp(-18,-9,9,5,2.8,stoneTrim);
+ addRamp(18,9,9,5,2.8,stoneTrim);
+ for(let i=0;i<7;i++){
+  addBox(-21+i*.0,.22+i*.34,-14+i*1.15,3.8,.44+i*.68,1.25,stoneTrim);
+  addBox(21-i*.0,.22+i*.34,14-i*1.15,3.8,.44+i*.68,1.25,stoneTrim);
+ }
+ // Upper galleries, crenellated parapets and overlooks into the main passage.
+ addBox(-18,3.05,0,6.2,.55,25,stoneTrim);addBox(18,3.05,0,6.2,.55,25,stoneTrim);
+ for(const x of [-20.5,-15.5,15.5,20.5]){
+  addBox(x,3.75,0,.35,.85,25,stoneBlock);
+  for(const z of [-10,-5,0,5,10])addBox(x,4.35,z,.55,.35,.7,stoneTrim);
+ }
+ // Low cover, broken masonry, crates and barrels in each chamber.
+ const crate=(x,z,w=1.5,h=1.2,d=1.35)=>{
+  addBox(x,h/2,z,w,h,d,wood);addBox(x,h+.035,z,w+.06,.07,d+.06,woodEdge);
+  for(let k=-1;k<=1;k++)addBox(x+k*w*.3,h*.5,z-d/2-.03,.07,h*.8,.05,woodEdge);
+ };
+ for(const [x,z] of [[-17,-8],[-21,3],[-15,10],[17,8],[21,-3],[15,-10]])crate(x,z);
+ for(const [x,z,w,h,d] of [[-4,-18,4,1.25,1.2],[4,18,4,1.25,1.2],[-4,2,3.4,1.05,1.0],[4,-2,3.4,1.05,1.0]]){
+  addBox(x,h/2,z,w,h,d,oldStone);addBox(x,h+.04,z,w+.1,.08,d+.1,stoneTrim);
+ }
+ for(const [x,z] of [[-22,-12],[-15,13],[22,12],[15,-13],[-5,0],[5,0]]){
+  addCylinder(x,.62,z,.42,.42,1.24,metal,16);
+  addCylinder(x,.12,z,.45,.45,.12,stoneShadow,16);addCylinder(x,1.23,z,.45,.45,.12,stoneShadow,16);
+ }
+ // Ceiling ribs, timber braces and inset wall lamps.
+ for(let z=-20;z<=20;z+=4){
+  addBox(0,7.65,z,18,.22,.38,woodEdge);
+  addBox(-8.1,6.1,z,.28,3.4,.28,wood);
+  addBox(8.1,6.1,z,.28,3.4,.28,wood);
+ }
+ for(const [x,z] of [[-8.15,-16],[8.15,-4],[-8.15,8],[8.15,18]]){
+  const lamp=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.28,.42,.24),woodEdge);lamp.add(body);
+  const glow=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.16),new THREE.MeshStandardMaterial({color:0xffd58b,emissive:0xffa43b,emissiveIntensity:2.2}));
+  glow.position.y=-.12;lamp.add(glow);lamp.position.set(x,4.4,z);scene.add(lamp);
+  if(!mobilePerformance){const light=new THREE.PointLight(0xffbd72,1.4,9,2);light.position.set(x*.97,4.2,z);scene.add(light);}
+ }
+ // Weathered floor seams, scattered chipped stones and debris.
+ for(let i=0;i<160;i++){
+  const x=(Math.random()-.5)*48,z=(Math.random()-.5)*42;
+  const chip=new THREE.Mesh(new THREE.IcosahedronGeometry(.08+Math.random()*.16,0),oldStone);
+  chip.position.set(x,.045,z);chip.rotation.set(Math.random(),Math.random()*3,Math.random());chip.scale.y=.35;chip.receiveShadow=true;scene.add(chip);
+ }
+ // Camera/bodycam visual treatment: warm interior tone and deeper architectural contrast.
+ scene.background=new THREE.Color(0x9c8c73);scene.fog=new THREE.Fog(0x9c8c73,58,118);
  makeEnemy(localStorage.getItem("arenaEquipped")||"tung");makeGun();makeKnife();clock=new THREE.Clock();
  addEventListener("resize",resize);addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")jump();if(e.code==="KeyE")tryOpenChest();if(e.code==="KeyC")toggleCrouch();if(e.code==="KeyG")utilityButtonAction();if(e.code==="KeyQ"||e.code==="Digit2")toggleWeapon();if(e.code==="Digit1")setWeapon("rifle")});addEventListener("keyup",e=>keys[e.code]=false);
  renderer.domElement.addEventListener("click",()=>{if(!matchMedia("(pointer:coarse)").matches)renderer.domElement.requestPointerLock?.()});renderer.domElement.addEventListener("mousedown",e=>{if(e.button===0){e.preventDefault();startFiring()}});

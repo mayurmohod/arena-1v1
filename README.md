@@ -35,3 +35,10 @@ Portrait textures are loaded from Wikimedia Commons at runtime, so the browser n
 - Performance and Balanced presets remain lighter.
 
 Ultra is a browser-rendered visual upgrade, not a claim of full Counter-Strike 2 parity. Actual results depend on GPU, browser, screen resolution and thermals. A 4096px shadow map and 2x render scale can be too demanding for phones. Reload after changing presets, especially on mobile.
+
+
+## V5.55 – Bodycam-inspired stone fortress map
+- Reworked the arena into a long vaulted stone passage with segmented arch openings.
+- Added connected side chambers, raised galleries, ramp approaches, ceiling ribs, wall lamps, weathered masonry and debris.
+- Preserved online room flow, weapons, character selection, grenade and smoke systems.
+- Ultra graphics preset retains high-resolution rendering and 4096 shadow maps.
