@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-const socket=io(),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const socket=window.__arenaSocket||io(),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mobilePerformance=matchMedia("(pointer:coarse)").matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);let mobileScale=1,mobileFrameSamples=0,mobileFrameCost=0,mobileQualityCheck=0;
 let qualitySun=null,graphicsPreset=localStorage.getItem("arenaGraphicsQuality")||"auto";let bloodParticles=[],solidBoxes=[],shootableMeshes=[],chestMeshes=[],nearChest=null;let activeWeapon='rifle',knife,knifeSwing=0,lastKnife=0,fireHoldTimer=null,fireRateBonus=0;let scene,camera,renderer,clock,enemy,gun,muzzle,room="",me="",foe="",playing=false,over=false,yaw=0,pitch=0,pos=new THREE.Vector3(-9,0,0),velocity=new THREE.Vector2(),remote={x:9,z:0,yaw:-Math.PI/2,hp:200},remoteTarget={x:9,y:0,z:0,yaw:-Math.PI/2},keys={},stick=new THREE.Vector2(),lastMove=0,eyeHeight=1.62,ammo=30,reserve=120,reloading=false,vy=0,grounded=true,touchLook=null,recoil=0,recoilPitch=0,recoilYaw=0,recoilShot=0,lastRifleShot=0,crouched=false,walkTime=0,gunBaseY=-.32,gunBaseZ=-.62,groundY=0,maxHp=200,damageBonus=0,speedBonus=0,selectedAbility=null,selectedDebuff=null,activeDebuff=null;
 function material(c,r=.8,m=0){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
@@ -631,6 +631,7 @@ function enter(d){
  $("lobbyStatus").textContent=(d.players&&d.players.length>=2)?"Opponent found! Starting match...":"Waiting for another player to join...";
  $("room").textContent="ROOM "+room;
 }
+window.__arenaEnter=enter;
 $("copyCode").onclick=async()=>{
  try{await navigator.clipboard.writeText(room);$("copyCode").textContent="COPIED!";setTimeout(()=>$("copyCode").textContent="COPY ROOM CODE",1400);}
  catch(e){$("lobbyStatus").textContent="Your room code is "+room+" — copy it manually.";}
@@ -812,8 +813,7 @@ function requestRoomAction(eventName,payload){
  socket.once("connect",onConnect);socket.once("connect_error",onError);
  setTimeout(()=>{if(finished)return;finished=true;socket.off("connect",onConnect);socket.off("connect_error",onError);setRoomActionBusy(false,"Connection timed out. The server may be asleep or unavailable; try again in a moment.");},12000);
 }
-$("create").onclick=()=>requestRoomAction("createRoom",{character:localStorage.getItem("arenaEquipped")||"tung"});
-$("join").onclick=()=>requestRoomAction("joinRoom",{code:$("code").value,character:localStorage.getItem("arenaEquipped")||"tung"});
+
 socket.on("roomState",d=>{let b=d.players.find(p=>p.id!==me);if(b){foe=b.id;Object.assign(remote,b);if(enemy)setEnemyCharacter(b.character||"tung")}let w=d.wins||{};$("wins").textContent=w[me]||0;$("ewins").textContent=b?(w[b.id]||0):0;if(!$("lobby").classList.contains("hide"))$("lobbyStatus").textContent=b?"Opponent found! Starting match...":"Waiting for another player to join..."});
 socket.on("abilityDraft",showAbilityChoices);socket.on("debuffDraft",showDebuffChoices);socket.on("roundStart",roundStart);socket.on("chestOpened",d=>{const c=chestMeshes.find(x=>x.id===d.id);if(c){c.opened=true;c.group.visible=false;}if(d.openerId===me&&!d.pirateToken)toast("CHEST OPENED — NO TOKEN");const b=$("openChestM");if(b)b.disabled=false;});socket.on("pirateToken",()=>toast("🏴‍☠️ PIRATE TOKEN! OPPONENT LOSES 1 ROUND!"));socket.on("scoreUpdate",d=>{if(d.wins){$("wins").textContent=d.wins[me]||0;$("ewins").textContent=d.wins[foe]||0;}});socket.on("opponentLeft",()=>{playing=false;over=false;foe=null;$("hud").classList.add("hide");$("lobby").classList.remove("hide");$("lobbyStatus").textContent="Your opponent left. Waiting for another player to join...";});socket.on("playerMoved",p=>{if(p.id===foe){remoteTarget.x=p.x;remoteTarget.y=p.y||0;remoteTarget.z=p.z;remoteTarget.yaw=p.yaw;remote.pitch=p.pitch;}});
 socket.on("damage",d=>{health(d.targetId,d.hp);if(d.shooterId===me){

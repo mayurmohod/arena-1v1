@@ -95,4 +95,41 @@
 
 })();
 </script>
-<script src="/socket.io/socket.io.js"></script><script type="module" src="game.js"></script></body></html>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ if(!window.io){const st=$("status");if(st)st.textContent="Game connection library failed to load. Refresh the page.";return;}
+ const sock=window.__arenaSocket=io({transports:["websocket","polling"],reconnection:true,timeout:15000});
+ const status=(msg)=>{const el=$("status");if(el)el.textContent=msg;};
+ const busy=(v)=>{["create","join"].forEach(id=>{const b=$(id);if(b)b.disabled=v;});const c=$("create");if(c)c.textContent=v?"CONNECTING...":"CREATE ROOM";};
+ sock.on("connect",()=>status("Connected. Create a room or join with a code."));
+ sock.on("connect_error",e=>{busy(false);status("Cannot reach game server: "+(e&&e.message||"connection error")+". Check Render deployment and try again.");});
+ function roomAction(event,payload){
+  busy(true);status("Connecting to game server...");
+  const send=()=>{
+   status(event==="createRoom"?"Creating room...":"Joining room...");
+   let done=false;
+   const timer=setTimeout(()=>{if(done)return;done=true;busy(false);status("Server did not reply. It may be waking up; wait 20 seconds and retry.");},15000);
+   sock.emit(event,payload,r=>{
+    if(done)return;done=true;clearTimeout(timer);busy(false);
+    if(!r||!r.ok){status(r&&r.message||"Room request failed. Please retry.");return;}
+    if(window.__arenaEnter){window.__arenaEnter(r);return;}
+    const menu=$("menu"),lobby=$("lobby");
+    if(menu)menu.classList.add("hide");if(lobby)lobby.classList.remove("hide");
+    if($("lobbyCode"))$("lobbyCode").textContent=r.code||"";
+    if($("lobbyStatus"))$("lobbyStatus").textContent="Waiting for another player to join...";
+    status("Room created: "+(r.code||""));
+   });
+  };
+  if(sock.connected){send();return;}
+  const onConnect=()=>{sock.off("connect_error",onError);send();};
+  const onError=e=>{sock.off("connect",onConnect);busy(false);status("Connection failed: "+(e&&e.message||"server unavailable")+". Try again.");};
+  sock.once("connect",onConnect);sock.once("connect_error",onError);sock.connect();
+ }
+ const create=$("create"),join=$("join");
+ if(create)create.onclick=()=>roomAction("createRoom",{character:localStorage.getItem("arenaEquipped")||"tung"});
+ if(join)join.onclick=()=>roomAction("joinRoom",{code:$("code")?$("code").value:"",character:localStorage.getItem("arenaEquipped")||"tung"});
+})();
+</script>
+<script type="module" src="game.js"></script></body></html>
