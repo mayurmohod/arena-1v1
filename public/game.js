@@ -386,12 +386,16 @@ function setWeapon(kind){
  if(!playing||over)return;
  if(activeDebuff==="knifeOnly"&&kind!=="knife"){toast("KNIFE ONLY — DEBUFF ACTIVE");return;}
  const wasFiring=fireHoldTimer!==null;stopFiring();activeWeapon=kind==="knife"?"knife":"rifle";if(wasFiring)startFiring();
- if(gun)gun.visible=activeWeapon==="rifle";
- if(knife)knife.visible=activeWeapon==="knife";
+ updateHeldItemVisibility();
  $("am").parentElement.querySelector("small").textContent=activeWeapon==="knife"?"TACTICAL KNIFE":"ASSAULT RIFLE";
  toast(activeWeapon==="knife"?"KNIFE EQUIPPED":"RIFLE EQUIPPED");
 }
 function toggleWeapon(){setWeapon(activeWeapon==="rifle"?"knife":"rifle")}
+function updateHeldItemVisibility(){
+ if(gun)gun.visible=!utilityEquipped&&activeWeapon==="rifle";
+ if(knife)knife.visible=!utilityEquipped&&activeWeapon==="knife";
+ if(utilityMesh)utilityMesh.visible=utilityEquipped;
+}
 function knifeAttack(){
  if(!playing||over||activeWeapon!=="knife")return;
  const now=performance.now();if(now-lastKnife<520)return;lastKnife=now;
@@ -413,86 +417,120 @@ function makeUtilityMesh(kind){
  }
  group.position.set(.42,-.34,-.72);group.rotation.set(-.2,.25,.12);camera.add(group);utilityMesh=group;
 }
+function equipUtility(){
+ if(!playing||over)return;
+ utilityEquipped=true;
+ makeUtilityMesh(utilityKind);
+ updateHeldItemVisibility();
+ $("utilityM").textContent=utilityKind==="grenade"?"NADE ✓":"SMOKE ✓";
+ $("utilityM").classList.toggle("smoke",utilityKind==="smoke");
+ toast(utilityKind==="grenade"?"FRAG GRENADE EQUIPPED — PRESS FIRE TO THROW":"SMOKE EQUIPPED — PRESS FIRE TO THROW");
+}
 function utilityButtonAction(){
  if(!playing||over)return;
- if(!utilityEquipped){
-  utilityEquipped=true;makeUtilityMesh(utilityKind);
-  $("utilityM").textContent=utilityKind==="grenade"?"THROW":"THROW";
-  toast(utilityKind==="grenade"?"FRAG GRENADE READY":"SMOKE GRENADE READY");
-  return;
- }
- const now=performance.now();if(now-lastUtility<700)return;lastUtility=now;
+ if(utilityEquipped)utilityKind=utilityKind==="grenade"?"smoke":"grenade";
+ equipUtility();
+}
+function throwEquippedUtility(){
+ if(!utilityEquipped)return false;
+ const now=performance.now();if(now-lastUtility<700)return true;lastUtility=now;
  const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
  socket.emit("throwUtility",{kind:utilityKind,dir:{x:dir.x,y:dir.y,z:dir.z}});
  if(utilityMesh){camera.remove(utilityMesh);utilityMesh=null;}
- utilityEquipped=false;utilityKind=utilityKind==="grenade"?"smoke":"grenade";
+ utilityEquipped=false;
+ utilityKind=utilityKind==="grenade"?"smoke":"grenade";
  $("utilityM").textContent=utilityKind==="grenade"?"NADE":"SMOKE";
  $("utilityM").classList.toggle("smoke",utilityKind==="smoke");
- toast(utilityKind==="smoke"?"SMOKE SELECTED":"FRAG SELECTED");
+ updateHeldItemVisibility();
+ toast(utilityKind==="smoke"?"SMOKE READY TO EQUIP":"FRAG READY TO EQUIP");
+ return true;
 }
 function showUtilityEffect(d){
  if(!scene||!d||!Number.isFinite(d.x)||!Number.isFinite(d.z))return;
  const center=new THREE.Vector3(d.x,Number(d.y)||.5,d.z);
  const group=new THREE.Group();group.position.copy(center);scene.add(group);
  const isSmoke=d.kind==="smoke";
+ const particles=[];
  const disposeGroup=()=>{
   scene.remove(group);
   group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});
  };
- const particles=[];
  if(isSmoke){
-  // Dense, layered smoke puffs that rise, billow outward and slowly fade.
-  const puffGeo=new THREE.SphereGeometry(1,10,8);
-  for(let i=0;i<34;i++){
-   const mat=new THREE.MeshStandardMaterial({color:i%3===0?0xd0d7dc:0x89959d,transparent:true,opacity:.0,roughness:1,depthWrite:false});
+  // Large tactical smoke screen: dense overlapping puffs form a broad, tall opaque-looking wall.
+  const puffGeo=new THREE.SphereGeometry(1,14,10);
+  for(let i=0;i<105;i++){
+   const shade=[0x87939b,0xa6afb5,0xc1c7ca,0x737f88][i%4];
+   const mat=new THREE.MeshStandardMaterial({color:shade,transparent:true,opacity:0,roughness:1,depthWrite:false});
    const puff=new THREE.Mesh(puffGeo,mat);
-   const angle=Math.random()*Math.PI*2,rad=Math.random()*1.15;
-   puff.position.set(Math.cos(angle)*rad,(Math.random()-.5)*.7,Math.sin(angle)*rad);
-   const size=.45+Math.random()*.65;puff.scale.set(size,size*(1.05+Math.random()*.45),size);
+   const angle=Math.random()*Math.PI*2;
+   const radial=Math.sqrt(Math.random())*3.5;
+   const vertical=(Math.random()-.5)*2.3;
+   puff.position.set(Math.cos(angle)*radial,vertical,Math.sin(angle)*radial);
+   const size=.95+Math.random()*1.45;
+   puff.scale.set(size,size*(.85+Math.random()*.5),size);
    group.add(puff);
-   particles.push({mesh:puff,mat,angle,rad,phase:Math.random()*.35,size});
+   particles.push({mesh:puff,mat,angle,radial,vertical,size,phase:Math.random()*.18});
   }
-  const started=performance.now(),duration=9000;
+  // A second layer near ground level thickens the screen where players aim.
+  for(let i=0;i<24;i++){
+   const mat=new THREE.MeshStandardMaterial({color:0x6f7b83,transparent:true,opacity:0,roughness:1,depthWrite:false});
+   const puff=new THREE.Mesh(puffGeo,mat);
+   const angle=Math.random()*Math.PI*2,radial=Math.random()*4.5;
+   puff.position.set(Math.cos(angle)*radial,-.45+Math.random()*.45,Math.sin(angle)*radial);
+   const size=1.2+Math.random()*1.4;puff.scale.set(size,.7*size,size);
+   group.add(puff);particles.push({mesh:puff,mat,angle,radial,vertical:puff.position.y,size,phase:Math.random()*.15});
+  }
+  const started=performance.now(),duration=12500;
   const tick=()=>{
    if(!group.parent)return;
    const elapsed=performance.now()-started,p=Math.min(1,elapsed/duration);
+   const build=Math.min(1,elapsed/1450);
+   const fade=p<.72?1:Math.max(0,1-(p-.72)/.28);
    for(const item of particles){
-    const q=Math.max(0,Math.min(1,(p-item.phase*.18)/.82));
-    item.mesh.position.x=Math.cos(item.angle+q*.32)*(item.rad+q*1.5);
-    item.mesh.position.z=Math.sin(item.angle+q*.32)*(item.rad+q*1.5);
-    item.mesh.position.y=(q*2.2)+Math.sin(q*8+item.phase*12)*.12;
-    const grow=item.size*(.65+q*1.25);
-    item.mesh.scale.set(grow,grow*1.08,grow);
-    item.mat.opacity=q<.12?q/.12*.34:(1-p)*.34;
+    const q=Math.max(0,Math.min(1,(build-item.phase)/.82));
+    const spread=1+q*1.25;
+    item.mesh.position.x=Math.cos(item.angle+q*.12)*item.radial*spread;
+    item.mesh.position.z=Math.sin(item.angle+q*.12)*item.radial*spread;
+    item.mesh.position.y=item.vertical+q*(item.phase<.1?.85:.35)+Math.sin(elapsed*.0012+item.phase*20)*.10;
+    const grow=item.size*(.82+q*.52);
+    item.mesh.scale.set(grow,grow*(item.phase<.1?1.05:.9),grow);
+    item.mat.opacity=(item.phase<.1?.43:.38)*q*fade;
    }
    if(p>=1){disposeGroup();return;}
    requestAnimationFrame(tick);
   };requestAnimationFrame(tick);
  }else{
-  // Bright detonation flash, expanding shockwave, sparks and short-lived dust.
-  const flashMat=new THREE.MeshBasicMaterial({color:0xffefb0,transparent:true,opacity:1,depthWrite:false});
-  const flash=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),flashMat);group.add(flash);
-  const ringMat=new THREE.MeshBasicMaterial({color:0xffa33d,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false});
-  const ring=new THREE.Mesh(new THREE.RingGeometry(.45,.72,32),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-.18;group.add(ring);
-  const sparksGeo=new THREE.SphereGeometry(.055,6,5);
-  for(let i=0;i<24;i++){
-   const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xfff2bd:0xff8730,transparent:true,opacity:1});
+  // Large fireball with a hot core, rolling orange shell, shockwave and flying embers.
+  const addSphere=(radius,color,opacity)=>{
+   const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false});
+   const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,22,16),mat);group.add(mesh);return {mesh,mat};
+  };
+  const core=addSphere(.9,0xfff4bf,1);
+  const fire=addSphere(1.65,0xff7a18,.95);
+  const outer=addSphere(2.15,0xb92d0b,.78);
+  const smoke=addSphere(2.45,0x43352e,.36);
+  const ringMat=new THREE.MeshBasicMaterial({color:0xffc16b,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.65,1.05,48),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=-.25;group.add(ring);
+  const sparksGeo=new THREE.SphereGeometry(.075,7,6);
+  for(let i=0;i<42;i++){
+   const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xfff0ad:(i%3===1?0xffa02c:0xff4b12),transparent:true,opacity:1});
    const spark=new THREE.Mesh(sparksGeo,mat);
-   const a=Math.random()*Math.PI*2,up=.25+Math.random()*1.5,speed=2+Math.random()*5;
+   const a=Math.random()*Math.PI*2,up=.5+Math.random()*2.2,speed=2.5+Math.random()*7;
    group.add(spark);particles.push({mesh:spark,mat,vx:Math.cos(a)*speed,vy:up,vz:Math.sin(a)*speed});
   }
-  const dustMat=new THREE.MeshStandardMaterial({color:0x9b8061,transparent:true,opacity:.55,roughness:1,depthWrite:false});
-  const dust=new THREE.Mesh(new THREE.SphereGeometry(.7,12,8),dustMat);dust.position.y=-.12;group.add(dust);
-  const started=performance.now(),duration=950;
+  const started=performance.now(),duration=1500;
   const tick=()=>{
    if(!group.parent)return;
    const elapsed=performance.now()-started,p=Math.min(1,elapsed/duration),t=elapsed/1000;
-   flash.scale.setScalar(.6+p*5.2);flashMat.opacity=Math.max(0,1-p*2.8);
-   ring.scale.setScalar(1+p*8);ringMat.opacity=Math.max(0,.9-p);
-   dust.scale.set(1+p*4,.45+p*1.3,1+p*4);dustMat.opacity=.5*(1-p);
+   const pulse=1+Math.sin(elapsed*.035)*.07;
+   core.mesh.scale.setScalar((.9+p*3.0)*pulse);core.mat.opacity=Math.max(0,1-p*1.9);
+   fire.mesh.scale.setScalar(1+p*3.3);fire.mat.opacity=Math.max(0,.95-p*1.25);
+   outer.mesh.scale.setScalar(1+p*3.8);outer.mat.opacity=Math.max(0,.78-p*1.0);
+   smoke.mesh.scale.set(1+p*4.4,1+p*3.3,1+p*4.4);smoke.mat.opacity=Math.max(0,.36-p*.42);
+   ring.scale.setScalar(1+p*11);ringMat.opacity=Math.max(0,.95-p);
    for(const item of particles){
     item.mesh.position.x=item.vx*t;
-    item.mesh.position.y=item.vy*t-4.5*t*t;
+    item.mesh.position.y=item.vy*t-4.2*t*t;
     item.mesh.position.z=item.vz*t;
     item.mat.opacity=1-p;
    }
@@ -500,8 +538,7 @@ function showUtilityEffect(d){
    requestAnimationFrame(tick);
   };requestAnimationFrame(tick);
  }
-}
-function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+}function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function jump(){if(activeDebuff==="noJump"){toast("NO JUMP — DEBUFF ACTIVE");return;}if(grounded&&playing&&!over&&!crouched){vy=7.2;grounded=false}}
 function toggleCrouch(){
  if(!playing||over)return;
@@ -550,6 +587,7 @@ function bulletImpact(origin,direction){
 }
 function startFiring(){
  if(fireHoldTimer!==null)return;
+ if(utilityEquipped){throwEquippedUtility();return;}
  shoot();
  fireHoldTimer=setInterval(()=>shoot(),activeWeapon==="knife"?520:(fireRateBonus?80:125)*(activeDebuff==="slowTrigger"?1.25:1));
 }
