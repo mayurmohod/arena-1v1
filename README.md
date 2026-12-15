@@ -1,12 +1,37 @@
-# ARENA 1v1 V5.43 — Graphics Presets
+# ARENA 1v1 — V5.44 Character Models
 
-Settings > Graphics Quality now offers:
-- AUTO: adapts mobile render scale based on frame timing.
-- PERFORMANCE: low render scale, no shadows.
-- BALANCED: 1.0 DPR cap, no shadows.
-- HIGH: up to 1.35 DPR, realtime directional shadows (1024 map), improved texture anisotropy.
-- ULTRA: up to 1.75 DPR, realtime directional shadows (2048 map), higher texture anisotropy and exposure.
+Online 1v1 FPS. Host on Render or run locally with Node.js.
 
-High/Ultra can heat phones, drain battery and reduce FPS. Actual PC-like visual parity depends on device GPU, screen resolution, browser and thermal limits; not guaranteed on every phone. Users can switch back to Auto or Performance if FPS drops. The renderer's antialiasing is still selected at renderer creation, so mobile presets retain the mobile-safe antialias setting.
+## V5.44 update
+- Locker equipment is sent to the multiplayer server when a player enters a room.
+- The server includes each player's equipped character in room state and round start data.
+- Opponents now appear as the character they equipped: Tung Tung Sahur, Ballerina Cappuccina, Modi, Jeffrey Epstein, or Trump.
+- Modi, Trump, and Epstein use real portrait photos on their in-game 3D character heads; their bodies remain 3D game models.
+- The old Suit Boss unlock is migrated to Jeffrey Epstein for existing browser inventories.
+- No LAN mode was added. Multiplayer remains online through Socket.IO / Render.
 
-Preset is stored in local browser storage. Apply it from Settings > Graphics Quality > Apply Graphics.
+## Run locally
+1. Install Node.js LTS.
+2. Open this folder in Command Prompt.
+3. Run `npm install`.
+4. Run `npm start`.
+5. Open `http://localhost:3000`.
+
+## Portrait sources / attribution
+- Narendra Modi: Prime Minister's Office, Government of India, Government Open Data License – India (GODL-India): https://commons.wikimedia.org/wiki/File:Official_Photograph_of_Prime_Minister_Narendra_Modi_Portrait.png
+- Donald Trump: Daniel Torok / White House, U.S. federal government work, public domain: https://commons.wikimedia.org/wiki/File:President-Donald-Trump-Official-Presidential-Portrait.png
+- Jeffrey Epstein: Federal Bureau of Prisons, U.S. federal government work, public domain: https://commons.wikimedia.org/wiki/File:Federal_Bureau_of_Prisons_Photograph_of_Jeffrey_Epstein.png
+
+Portrait textures are loaded from Wikimedia Commons at runtime, so the browser needs access to those image URLs as well as the game server.
+
+
+## V5.44 Ultra graphics update (based on V5.43)
+- Ultra render scale up to device pixel ratio 2.0 (hardware permitting).
+- 4096px directional shadow map with tighter shadow-camera coverage and improved shadow bias.
+- Higher-resolution procedural sandstone and wood surface textures.
+- Refined warm sunlight, cooler fill lighting, ambient fill and ACES exposure.
+- Higher anisotropic texture filtering on Ultra-capable hardware.
+- High preset also receives improved shadow resolution.
+- Performance and Balanced presets remain lighter.
+
+Ultra is a browser-rendered visual upgrade, not a claim of full Counter-Strike 2 parity. Actual results depend on GPU, browser, screen resolution and thermals. A 4096px shadow map and 2x render scale can be too demanding for phones. Reload after changing presets, especially on mobile.
