@@ -22,9 +22,30 @@ function start(r,c){r.round++;r.status="choosing";resetChests(r);r.choices=new M
 function beginRound(r,c){r.status="playing";io.to(c).emit("roundStart",{round:r.round,players:view(r),chests:r.chests||[]});}
 function raySphere(o,d,c,rad){let x=o.x-c.x,y=o.y-c.y,z=o.z-c.z,b=x*d.x+y*d.y+z*d.z,k=x*x+y*y+z*z-rad*rad,q=b*b-k;if(q<0)return null;let t=-b-Math.sqrt(q);return t>0?t:null;}
 io.on("connection",s=>{
- s.on("createRoom",(d,cb)=>{let c;do{c=code()}while(rooms.has(c));rooms.set(c,{players:new Map(),wins:new Map(),round:0,status:"waiting",last:new Map(),timer:null});join(c,cb,d?.character);});
- s.on("joinRoom",(raw,cb)=>{let c=String(raw?.code||raw||"").trim().toUpperCase(),r=rooms.get(c);if(!r)return cb?.({ok:false,message:"Room not found"});if(r.players.size>=2)return cb?.({ok:false,message:"Room full"});join(c,cb,raw?.character);});
+ s.on("createRoom",(d,cb)=>{
+  if(s.data.room&&rooms.has(s.data.room))return cb?.({ok:false,message:"You are already in a room. Refresh to start a new room."});
+  let c;do{c=code()}while(rooms.has(c));
+  rooms.set(c,{players:new Map(),wins:new Map(),round:0,status:"waiting",last:new Map(),timer:null});
+  join(c,cb,d?.character);
+ });
+ s.on("joinRoom",(raw,cb)=>{
+  if(s.data.room&&rooms.has(s.data.room))return cb?.({ok:false,message:"You are already in a room. Refresh before joining another."});
+  let c=String(raw?.code||raw||"").trim().toUpperCase();
+  if(!/^[A-Z0-9]{4}$/.test(c))return cb?.({ok:false,message:"Enter the 4-character room code."});
+  let r=rooms.get(c);if(!r)return cb?.({ok:false,message:"Room not found. Check the code and try again."});
+  if(r.players.size>=2)return cb?.({ok:false,message:"Room full. Only two players can join."});
+  join(c,cb,raw?.character);
+ });
  function join(c,cb,requestedCharacter="tung"){let r=rooms.get(c);if(r.players.size>=2)return cb?.({ok:false,message:"Room full"});const allowed=["tung","ballerina","modi","epstein","trump"];let p={id:s.id,x:0,z:0,yaw:0,pitch:0,hp:200,character:allowed.includes(requestedCharacter)?requestedCharacter:"tung"};spawn(p,r.players.size);r.players.set(s.id,p);r.wins.set(s.id,0);s.join(c);s.data.room=c;cb?.({ok:true,code:c,players:view(r),wins:Object.fromEntries(r.wins),round:r.round});io.to(c).emit("roomState",{players:view(r),wins:Object.fromEntries(r.wins)});if(r.players.size===2)start(r,c);}
+ s.on("resumeRoom",()=>{
+  const c=s.data.room,r=rooms.get(c),p=r?.players.get(s.id);if(!r||!p)return;
+  if(r.status==="playing"){s.emit("roundStart",{round:r.round,players:view(r),chests:r.chests||[]});return;}
+  if(r.status==="choosing"){
+   if(r.debuffChoices?.has(s.id)&&!r.debuffPicked?.has(s.id)){s.emit("debuffDraft",{round:r.round,choices:r.debuffChoices.get(s.id)});return;}
+   if(r.choices?.has(s.id)&&!r.picked?.has(s.id)){s.emit("abilityDraft",{round:r.round,choices:r.choices.get(s.id)});return;}
+   s.emit("draftWaiting",{round:r.round,message:"Waiting for your opponent to finish selecting."});
+  }
+ });
  s.on("setCharacter",d=>{const r=rooms.get(s.data.room),p=r?.players.get(s.id);const allowed=["tung","ballerina","modi","epstein","trump"];if(!p||!allowed.includes(d?.character))return;p.character=d.character;io.to(s.data.room).emit("roomState",{players:view(r),wins:Object.fromEntries(r.wins)});});
  s.on("chooseAbility",d=>{
   const r=rooms.get(s.data.room),p=r?.players.get(s.id);if(!r||!p||r.status!=="choosing"||r.picked.has(s.id))return;

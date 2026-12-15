@@ -114,7 +114,8 @@
    sock.emit(event,payload,r=>{
     if(done)return;done=true;clearTimeout(timer);busy(false);
     if(!r||!r.ok){status(r&&r.message||"Room request failed. Please retry.");return;}
-    if(window.__arenaEnter){window.__arenaEnter(r);return;}
+    window.__arenaPendingRoom=r;
+    if(window.__arenaEnter){window.__arenaEnter(r);sock.emit("resumeRoom");return;}
     const menu=$("menu"),lobby=$("lobby");
     if(menu)menu.classList.add("hide");if(lobby)lobby.classList.remove("hide");
     if($("lobbyCode"))$("lobbyCode").textContent=r.code||"";

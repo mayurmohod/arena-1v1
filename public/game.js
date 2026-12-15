@@ -633,8 +633,14 @@ function enter(d){
 }
 window.__arenaEnter=enter;
 $("copyCode").onclick=async()=>{
- try{await navigator.clipboard.writeText(room);$("copyCode").textContent="COPIED!";setTimeout(()=>$("copyCode").textContent="COPY ROOM CODE",1400);}
- catch(e){$("lobbyStatus").textContent="Your room code is "+room+" — copy it manually.";}
+ let copied=false;
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(room);copied=true;}}catch(e){}
+ if(!copied){
+  const field=document.createElement("textarea");field.value=room;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";field.style.left="-9999px";document.body.appendChild(field);field.select();
+  try{copied=document.execCommand("copy");}catch(e){}field.remove();
+ }
+ if(copied){$("copyCode").textContent="COPIED!";$("lobbyStatus").textContent="Room code "+room+" copied. Share it with your friend.";setTimeout(()=>$("copyCode").textContent="COPY ROOM CODE",1600);}
+ else{$("lobbyStatus").textContent="Copy failed. Your room code is: "+room+" (select the code above and copy it).";}
 };
 function bloodBurst(point){
  if(!scene||!point)return;
@@ -840,3 +846,13 @@ $("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});$("open
 $("utilityM").addEventListener("pointerdown",e=>{e.preventDefault();utilityButtonAction()});
 socket.on("utilityEffect",d=>showUtilityEffect(d));
 let st=$("stick"),nub=$("nub"),sid=null;st.addEventListener("pointerdown",e=>{sid=e.pointerId;st.setPointerCapture(sid);stickAt(e)});st.addEventListener("pointermove",e=>{if(e.pointerId===sid)stickAt(e)});function stickAt(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x=x/l*m;y=y/l*m}stick.set(x/m,y/m);nub.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stick.set(0,0);nub.style.transform="translate(0,0)"}st.addEventListener("pointerup",reset);st.addEventListener("pointercancel",reset);
+
+socket.on("draftWaiting",d=>{
+ $("lobby").classList.add("hide");$("abilityPanel").classList.remove("hide");
+ $("abilityPanel").querySelector("h1").textContent="WAITING FOR OPPONENT";
+ $("abilityChoices").innerHTML="";$("abilityStatus").textContent=d?.message||"Your opponent is choosing.";
+});
+if(window.__arenaPendingRoom){
+ const pending=window.__arenaPendingRoom;window.__arenaPendingRoom=null;
+ window.__arenaEnter(pending);socket.emit("resumeRoom");
+}
