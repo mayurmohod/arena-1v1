@@ -249,6 +249,17 @@ function build(){
  // Short stair access to the southern flank platforms.
  addStairRun(-24,18,-1,3,1.35,1.05,.42,sandLight);
  addStairRun(24,18,1,3,1.35,1.05,.42,sandLight);
+ // Extra climb routes: broad, low steps placed beside tall cover so players can
+ // climb up in stages instead of getting trapped against the vertical face.
+ addStairRun(-18,14,-1,5,1.25,1.0,.43,sandLight);
+ addStairRun(18,14,1,5,1.25,1.0,.43,sandLight);
+ addStairRun(-30,0,1,5,1.2,1.0,.42,sandstone);
+ addStairRun(30,0,-1,5,1.2,1.0,.42,sandstone);
+ // Low approach blocks function as first-step footholds at the base of tall crates.
+ addBox(-18,.28,11,2.2,.56,1.8,wood);
+ addBox(18,.28,11,2.2,.56,1.8,wood);
+ addBox(-30,.28,-3,2.0,.56,1.8,wood);
+ addBox(30,.28,-3,2.0,.56,1.8,wood);
 
  // Warm desert lighting is configured above.
  // Painted site markings.
@@ -553,9 +564,25 @@ function move(dt){
  if(inputLen>.01){velocity.x=THREE.MathUtils.damp(velocity.x,targetX,accel,dt);velocity.y=THREE.MathUtils.damp(velocity.y,targetZ,accel,dt);}
  else {velocity.x=THREE.MathUtils.damp(velocity.x,0,drag,dt);velocity.y=THREE.MathUtils.damp(velocity.y,0,drag,dt);}
  // Resolve X and Z separately so the player slides along solid crates and barriers.
- const nx=clamp(pos.x+velocity.x*dt,-26.2,26.2),nz=clamp(pos.z+velocity.y*dt,-19.2,19.2);
- if(!overlapsSolid(nx,pos.z,groundY)){pos.x=nx;}else velocity.x=0;
- if(!overlapsSolid(pos.x,nz,groundY)){pos.z=nz;}else velocity.y=0;
+ const nx=clamp(pos.x+velocity.x*dt,-34.2,34.2),nz=clamp(pos.z+velocity.y*dt,-25.2,25.2);
+ const tryStep=(tx,tz)=>{
+   if(!overlapsSolid(tx,tz,groundY))return true;
+   // Automatically climb individual stair blocks and low ledges instead of treating
+   // every stair as a vertical wall. Taller obstacles still require jumping/stairs.
+   let rise=groundY;
+   for(const b of solidBoxes){
+     if(tx+.32>b.minX&&tx-.32<b.maxX&&tz+.32>b.minZ&&tz-.32<b.maxZ&&
+        b.top>groundY+.03&&b.top<=groundY+.58&&groundY>=b.bottom-.08){
+       rise=Math.max(rise,b.top);
+     }
+   }
+   if(rise>groundY&&rise<=groundY+.58&&!overlapsSolid(tx,tz,rise)){
+     groundY=rise;vy=0;grounded=true;return true;
+   }
+   return false;
+ };
+ if(tryStep(nx,pos.z)){pos.x=nx;}else velocity.x=0;
+ if(tryStep(pos.x,nz)){pos.z=nz;}else velocity.y=0;
  const oldGround=groundY;vy-=19*dt;groundY+=vy*dt;
  if(groundY<0){groundY=0;vy=0;grounded=true;}
  else grounded=false;
@@ -608,7 +635,15 @@ function roundStart(d){
  if(!renderer)build();buildPirateChests(d.chests||[]);
  $("abilityPanel").classList.add("hide");$("lobby").classList.add("hide");$("hud").classList.remove("hide");playing=true;over=false;crouched=false;$("crouchM").classList.remove("active");$("crouchM").textContent="CROUCH";
  let a=d.players.find(p=>p.id===me),b=d.players.find(p=>p.id!==me);
- if(a){pos.set(a.x,0,a.z);groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;activeDebuff=a.debuff||null;if(activeDebuff==="fragile")maxHp=170;health(me,maxHp);}
+ if(a){
+   pos.set(a.x,0,a.z);
+   // Spawn safety: never start inside a crate, stair, wall or raised platform.
+   if(overlapsSolid(pos.x,pos.z,0)){
+     const candidates=[[a.x,a.z+3],[a.x,a.z-3],[a.x+3,a.z],[a.x-3,a.z],[a.x+4,a.z+4],[a.x-4,a.z-4]];
+     const safe=candidates.find(([sx,sz])=>!overlapsSolid(sx,sz,0));
+     if(safe)pos.set(safe[0],0,safe[1]);
+   }
+   groundY=0;velocity.set(0,0);vy=0;grounded=true;yaw=a.yaw;eyeHeight=1.62;maxHp=a.maxHp||200;damageBonus=a.damageBonus||0;speedBonus=a.speedBonus||0;fireRateBonus=a.fireRateBonus||0;activeDebuff=a.debuff||null;if(activeDebuff==="fragile")maxHp=170;health(me,maxHp);}
  if(b){foe=b.id;Object.assign(remote,b);Object.assign(remoteTarget,{x:b.x,z:b.z,yaw:b.yaw});health(b.id,b.hp);if(enemy){setEnemyCharacter(b.character||"tung");enemy.position.set(b.x,0,b.z);enemy.visible=true;}}
  $("round").textContent="ROUND "+d.round;$("state").textContent="FIGHT!";ammo=30;reserve=Math.max(0,120+(a?.extraAmmo||0)-(activeDebuff==="ammoTax"?15:0));activeWeapon=activeDebuff==="knifeOnly"?"knife":"rifle";if(gun)gun.visible=activeWeapon==="rifle";if(knife)knife.visible=activeWeapon==="knife";$("am").parentElement.querySelector("small").textContent=activeWeapon==="knife"?"TACTICAL KNIFE":"ASSAULT RIFLE";updateAmmo();toast(activeDebuff?"OPPONENT DEBUFF: "+activeDebuff.replace(/[A-Z]/g,m=>" "+m).toUpperCase():"ROUND "+d.round+" — FIGHT!");
 }

@@ -2,7 +2,7 @@ const express=require("express"),http=require("http"),{Server}=require("socket.i
 const app=express(),server=http.createServer(app),io=new Server(server);
 app.use(express.static(path.join(__dirname,"public")));
 const rooms=new Map(),clamp=(v,a,b)=>Math.max(a,Math.min(b,Number(v)||0));
-const spawns=[{x:-23,z:0,yaw:-Math.PI/2},{x:23,z:0,yaw:Math.PI/2}],code=()=>Math.random().toString(36).slice(2,6).toUpperCase();
+const spawns=[{x:-18,z:0,yaw:-Math.PI/2},{x:18,z:0,yaw:Math.PI/2}],code=()=>Math.random().toString(36).slice(2,6).toUpperCase();
 const chestSpots=[[-11,-7],[-7,-7],[-3,-7],[3,-7],[7,-7],[11,-7],[-11,7],[-7,7],[-3,7],[3,7],[7,7],[11,7],[-11,-2],[-11,2],[11,-2],[11,2],[-6,0],[6,0]];
 function resetChests(r){const spots=[...chestSpots];for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}r.chests=spots.slice(0,8).map((p,i)=>({id:"chest"+i,x:p[0],z:p[1],opened:false}));}
 const abilities=[
